@@ -374,6 +374,15 @@ aplican solas en Neon en cada deploy (el plan free no soporta pre-deploy).
 
 ---
 
+## 13. Proyecto independiente: `asado_dashboard/`
+
+La carpeta `asado_dashboard/` **no** es parte del monorepo FerreStock (no es un
+workspace pnpm ni comparte código). Es un tablero interno en **Python/Flask +
+Waitress + SQL Server** para el asado de fin de año 2026 del Departamento de
+Tecnología y Producción. Tiene su propia documentación (`asado_dashboard/README.md`,
+`docs/`) y sus pruebas (`python -m pytest` dentro de esa carpeta). Las convenciones
+de este archivo (TypeScript, pnpm, Prisma) no aplican ahí.
+
 ## 11. Mantener este archivo
 
 Si cambiás la arquitectura, agregás un workspace, cambiás comandos, o modificás

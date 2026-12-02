@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero mb-4" aria-labelledby="heroTitle">
+  <div class="row g-4 align-items-stretch">
+    <div class="col-lg-7">
+      <div class="eyebrow"><i class="bi bi-fire"></i> Departamento de Tecnología y Producción</div>
+      <h2 id="heroTitle">Asado de fin de año</h2>
+      <div class="meta" id="heroMeta"><span class="skeleton sk-line"></span></div>
+      <div id="heroCountdown" aria-live="off"></div>
+    </div>
+    <div class="col-lg-5">
+      <div class="hero-progress" id="heroProgress">
+        <div class="skeleton sk-block"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="faltantes"></div>
+
+<h2 class="section-title"><i class="bi bi-grid-1x2"></i> Indicadores clave</h2>
+<div class="kpi-grid" id="kpis"></div>
+
+<div class="row g-3 mt-1">
+  <div class="col-xl-7">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-bar-chart-line"></i></span>
+        <div><h3>Confirmados por área</h3><div class="sub">Cantidad de personas confirmadas en cada jefatura</div></div>
+        <div class="actions"><button class="btn btn-soft btn-sm" type="button" id="areasToggle" aria-pressed="false"><i class="bi bi-table"></i> Ver tabla</button></div>
+      </div>
+      <div class="chart-box h-380" id="areasChartBox"><canvas id="areasChart" role="img" aria-label="Gráfico de barras de confirmados por área"></canvas></div>
+      <div id="areasTable" hidden></div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-pie-chart"></i></span>
+        <div><h3>Estado de asistencia</h3><div class="sub">Sobre el total de invitados</div></div>
+      </div>
+      <div class="chart-box h-260"><canvas id="estadosChart" role="img" aria-label="Gráfico de dona de estados de asistencia"></canvas>
+        <div class="donut-center"><div><b id="donutTotal">—</b><small>invitados</small></div></div></div>
+      <div class="legend justify-content-center" id="estadosLegend"></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6 col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-exclamation-triangle"></i></span><div><h3>Alertas críticas</h3><div class="sub">Lo que necesita atención ya</div></div></div>
+      <div class="alert-list" id="alertas"></div>
+    </div>
+  </div>
+  <div class="col-lg-6 col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-list-check"></i></span><div><h3>Próximas tareas</h3><div class="sub">Tareas con cupos sin cubrir</div></div>
+        <div class="actions"><a class="btn btn-soft btn-sm" href="{{ url_for('dashboard.responsabilidades') }}">Ver todas</a></div></div>
+      <div id="proximas"></div>
+    </div>
+  </div>
+  <div class="col-lg-12 col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-wallet2"></i></span><div><h3>Resumen económico</h3><div class="sub">Presupuesto, gasto y recaudación</div></div>
+        <div class="actions"><a class="btn btn-soft btn-sm" href="{{ url_for('dashboard.gastos') }}">Detalle</a></div></div>
+      <div id="economia"></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-xl-8">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-person-check"></i></span><div><h3>Resumen de responsabilidades</h3><div class="sub">Quién se ocupa de qué</div></div>
+        <div class="actions"><a class="btn btn-soft btn-sm" href="{{ url_for('dashboard.responsabilidades') }}">Ver detalle</a></div></div>
+      <div class="people-grid" id="responsables"></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-lightning-charge"></i></span><div><h3>Accesos rápidos</h3></div></div>
+      <div class="d-grid gap-2">
+        <a class="btn btn-soft text-start" href="{{ url_for('dashboard.asistentes') }}"><i class="bi bi-people me-2"></i>Asistentes y confirmaciones</a>
+        <a class="btn btn-soft text-start" href="{{ url_for('dashboard.responsabilidades') }}"><i class="bi bi-kanban me-2"></i>Tareas y tablero Kanban</a>
+        <a class="btn btn-soft text-start" href="{{ url_for('dashboard.menu') }}"><i class="bi bi-fire me-2"></i>Menú del asado</a>
+        <a class="btn btn-soft text-start" href="{{ url_for('dashboard.compras') }}"><i class="bi bi-calculator me-2"></i>Compras y calculadora</a>
+        <a class="btn btn-soft text-start" href="{{ url_for('dashboard.gastos') }}"><i class="bi bi-cash-coin me-2"></i>Gastos y división de dinero</a>
+        {% if has_perm('ver_finanzas') %}<a class="btn btn-soft text-start" href="{{ url_for('dashboard.cierre') }}"><i class="bi bi-clipboard-check me-2"></i>Cierre del evento</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pages/resumen.js') }}?v={{ version }}"></script>{% endblock %}

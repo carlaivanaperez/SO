@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="app-page" content="{{ page }}">
+  <meta name="app-root" content="{{ request.script_root }}">
+  <meta name="app-refresh" content="{{ cfg.refresh_seconds }}">
+  <meta name="app-perms" content="{{ user.permisos|join(',') if user else '' }}">
+  <title>{{ page_title }} · {{ app_name }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ version }}">
+</head>
+<body>
+<a class="visually-hidden-focusable" href="#contenido">Saltar al contenido</a>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+    <a class="brand" href="{{ url_for('dashboard.resumen') }}">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M16 3c1.6 4.2 5.8 5.8 5.8 11a5.8 5.8 0 0 1-11.6 0c0-2.6 1.6-4.2 2.6-5.8.5 2.1 1.6 3.2 2.6 3.2-1-3.2 0-5.8.6-8.4z" fill="#FFF3DF"/><path d="M6 22h20M8 26h16M6 22l2.4 6M26 22l-2.4 6" stroke="#FFF3DF" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-text"><strong>Asado 2026</strong><small>Tecnología y Producción</small></span>
+    </a>
+    <nav>
+      <div class="nav-section">Organización</div>
+      {% for ep, label, icon, perm in nav %}
+        {% if loop.index == 6 %}<div class="nav-section">Dinero y cierre</div>{% endif %}
+        {% set allowed = has_perm(perm) %}
+        <a class="side-link {% if request.endpoint == ep %}active{% endif %} {% if not allowed %}locked{% endif %}"
+           href="{{ url_for(ep) }}" {% if request.endpoint == ep %}aria-current="page"{% endif %} title="{{ label }}">
+          <i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span>
+          <span class="num">{% if not allowed %}<i class="bi bi-lock-fill"></i>{% else %}0{{ loop.index }}{% endif %}</span>
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      {% if user %}
+      <div class="user-chip">
+        <span class="avatar" aria-hidden="true">{{ (user.nombre or user.usuario)[:2]|upper }}</span>
+        <span class="meta"><b>{{ user.nombre or user.usuario }}</b><small>{{ user.rol_nombre }}{% if user.demo %} · demo{% endif %}</small></span>
+        {% if cfg.auth_mode == 'local' %}
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn-logout" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+      <button class="collapse-btn" type="button" id="collapseBtn" aria-label="Contraer o expandir menú"><i class="bi bi-chevron-double-left"></i> <span>Contraer menú</span></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    {% if cfg.demo_mode %}
+    <div class="demo-ribbon" role="status"><i class="bi bi-cone-striped"></i>MODO DEMOSTRACIÓN · datos ficticios para probar el diseño · no se consulta SQL Server</div>
+    {% endif %}
+    <header class="topbar">
+      <button class="btn btn-soft btn-icon menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú" aria-controls="sidebar"><i class="bi bi-list"></i></button>
+      <div class="title">
+        <div class="eyebrow">{{ page_title }}</div>
+        <h1 id="evNombre">Asado de fin de año</h1>
+        <div class="event-chips">
+          <span class="chip"><i class="bi bi-calendar-event"></i><span id="evFecha">—</span></span>
+          <span class="chip hide-xs"><i class="bi bi-geo-alt"></i><span id="evLugar">—</span></span>
+          <span class="chip hide-xs"><i class="bi bi-clock"></i><span id="evHora">—</span></span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="countdown-mini" title="Cuenta regresiva al inicio del evento">
+          <i class="bi bi-hourglass-split text-3"></i>
+          <div><div class="cd-label">Faltan</div><div class="cd-value" id="cdMini">—</div></div>
+        </div>
+        <div class="updated" aria-live="polite">
+          <span class="dot" id="updDot"></span><span class="hide-xs">Actualizado </span><b id="updTime">—</b>
+          <div class="hide-xs" id="updNext"></div>
+        </div>
+        <button class="btn btn-soft btn-icon" id="refreshBtn" type="button" title="Actualizar información" aria-label="Actualizar información"><i class="bi bi-arrow-clockwise"></i></button>
+        <button class="btn btn-soft btn-icon" id="themeBtn" type="button" title="Cambiar modo claro/oscuro" aria-label="Cambiar modo claro u oscuro"><i class="bi bi-moon-stars"></i></button>
+      </div>
+    </header>
+
+    <main class="content" id="contenido">
+      <div id="pageError" hidden></div>
+      <div id="pageBody">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast-zone" id="toasts" aria-live="polite"></div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ version }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

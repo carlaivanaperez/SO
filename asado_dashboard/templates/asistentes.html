@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="page-intro">Listado de invitados con su estado de asistencia, acompañantes y preferencias de comida. Los filtros se combinan entre sí y la exportación respeta lo filtrado.</p>
+<div id="aviso"></div>
+<div class="kpi-grid mb-3" id="kpis"></div>
+
+<div class="card-x">
+  <div class="card-head"><span class="card-icon"><i class="bi bi-people"></i></span>
+    <div><h2>Invitados</h2><div class="sub" id="fuente"></div></div>
+    <div class="actions">
+      {% if has_perm('exportar') %}<button class="btn btn-ember btn-sm" id="exportBtn" type="button"><i class="bi bi-filetype-csv"></i> Exportar CSV</button>{% endif %}
+      <button class="btn btn-soft btn-sm" type="button" id="printBtn"><i class="bi bi-printer"></i> Imprimir</button>
+    </div>
+  </div>
+  <div class="table-tools" role="search">
+    <div class="search"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="q" type="search" placeholder="Buscar por nombre, área o comentario" aria-label="Buscar"></div>
+    <select class="form-select" id="fArea" aria-label="Filtrar por área"><option value="">Todas las áreas</option></select>
+    <select class="form-select" id="fEstado" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select>
+    <select class="form-select" id="fPref" aria-label="Filtrar por preferencia"><option value="">Todas las preferencias</option></select>
+    <select class="form-select" id="fSit" aria-label="Filtrar por situación"><option value="">Toda situación</option></select>
+    <button class="btn btn-soft btn-sm" type="button" id="clearBtn"><i class="bi bi-x-lg"></i> Limpiar</button>
+  </div>
+  <div id="tabla"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+</div>
+
+<div class="card-x mt-3">
+  <div class="card-head"><span class="card-icon"><i class="bi bi-bug"></i></span>
+    <div><h2>Inconsistencias detectadas</h2><div class="sub">Datos a revisar en la base para que los totales cierren</div></div></div>
+  <div id="inconsistencias"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pages/asistentes.js') }}?v={{ version }}"></script>{% endblock %}

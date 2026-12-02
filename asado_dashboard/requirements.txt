@@ -1,0 +1,7 @@
+# Dependencias de ejecución (versiones fijadas para instalaciones reproducibles)
+Flask==3.0.3
+waitress==3.0.0
+python-dotenv==1.0.1
+pyodbc==5.2.0
+# Base de zonas horarias (Windows no la trae): America/Argentina/Buenos_Aires
+tzdata==2024.2

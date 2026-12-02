@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="page-intro">Planificación de compras desde la base de datos y una calculadora para simular cantidades y presupuesto. La simulación <b>nunca modifica SQL Server</b>.</p>
+<div class="kpi-grid mb-3" id="kpis"></div>
+<div id="aviso"></div>
+
+<div class="card-x" data-print id="listaCard">
+  <div class="print-only mb-2"><h2>Lista de compras — <span id="printEvento"></span></h2></div>
+  <div class="card-head"><span class="card-icon"><i class="bi bi-cart3"></i></span>
+    <div><h2>Productos y compras</h2><div class="sub">Fuente: vw_Compras</div></div>
+    <div class="actions no-print">
+      {% if has_perm('exportar') %}<button class="btn btn-soft btn-sm" id="exportBtn" type="button"><i class="bi bi-filetype-csv"></i> Exportar CSV</button>{% endif %}
+      <button class="btn btn-ember btn-sm" id="printListBtn" type="button"><i class="bi bi-printer"></i> Imprimir lista</button>
+    </div>
+  </div>
+  <div class="table-tools">
+    <div class="search"><i class="bi bi-search"></i><input class="form-control" id="q" type="search" placeholder="Buscar producto o responsable" aria-label="Buscar"></div>
+    <select class="form-select" id="fMomento" aria-label="Filtrar por momento"><option value="">Todos los momentos</option></select>
+    <select class="form-select" id="fCat" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+    <select class="form-select" id="fEstado" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select>
+    <select class="form-select" id="fResp" aria-label="Filtrar por responsable"><option value="">Con y sin responsable</option><option value="sin">Sin responsable</option><option value="con">Con responsable</option></select>
+  </div>
+  <div id="tabla"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+</div>
+
+<div class="card-x mt-3" data-print id="calcCard">
+  <div class="card-head"><span class="card-icon"><i class="bi bi-calculator"></i></span>
+    <div><h2>Calculadora de alimentos</h2><div class="sub">Simulación independiente: modificá comensales, cantidades y precios</div></div>
+    <div class="actions no-print">
+      <button class="btn btn-soft btn-sm" id="calcReset" type="button"><i class="bi bi-arrow-counterclockwise"></i> Restablecer</button>
+      {% if has_perm('exportar') %}<button class="btn btn-soft btn-sm" id="calcExport" type="button"><i class="bi bi-filetype-csv"></i> Exportar simulación</button>{% endif %}
+      <button class="btn btn-ember btn-sm" id="calcPrint" type="button"><i class="bi bi-printer"></i> Imprimir simulación</button>
+    </div>
+  </div>
+  <div class="notice"><i class="bi bi-shield-check"></i><div>Los valores de esta calculadora se guardan solo en este navegador. No se envían a la base de datos.</div></div>
+  <div class="row g-3 align-items-center mb-2">
+    <div class="col-md-5">
+      <label class="form-label" for="comensales">Cantidad de comensales</label>
+      <div class="diner-input">
+        <button class="btn btn-soft btn-icon" type="button" id="dinMinus" aria-label="Restar comensal"><i class="bi bi-dash-lg"></i></button>
+        <input class="form-control" id="comensales" type="number" min="1" max="500" inputmode="numeric">
+        <button class="btn btn-soft btn-icon" type="button" id="dinPlus" aria-label="Sumar comensal"><i class="bi bi-plus-lg"></i></button>
+        <button class="btn btn-soft btn-sm" type="button" id="dinReal">Usar confirmados</button>
+      </div>
+      <small class="text-3" id="dinHint"></small>
+    </div>
+    <div class="col-md-7"><div class="kpi-grid" id="calcKpis"></div></div>
+  </div>
+  <div id="calc"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pages/compras.js') }}?v={{ version }}"></script>{% endblock %}

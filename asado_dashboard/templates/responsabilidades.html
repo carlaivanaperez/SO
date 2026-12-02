@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="page-intro">Quién se ocupa de cada actividad, qué cupos faltan cubrir y qué asignaciones necesitan revisión.</p>
+<div class="kpi-grid mb-3" id="kpis"></div>
+<div id="alertasBox"></div>
+
+<div class="tabbar nav nav-pills" role="tablist">
+  <button class="nav-link active" data-tab="kanban" role="tab" aria-selected="true" type="button"><i class="bi bi-kanban"></i> Kanban</button>
+  <button class="nav-link" data-tab="tareas" role="tab" aria-selected="false" type="button"><i class="bi bi-list-task"></i> Por tarea</button>
+  <button class="nav-link" data-tab="personas" role="tab" aria-selected="false" type="button"><i class="bi bi-person-lines-fill"></i> Por persona</button>
+</div>
+
+<section data-panel="kanban">
+  <div class="card-x">
+    <div class="card-head"><span class="card-icon"><i class="bi bi-kanban"></i></span><div><h2>Tablero de tareas</h2><div class="sub" id="kanbanCriterio"></div></div></div>
+    <div class="kanban" id="kanban"></div>
+  </div>
+</section>
+<section data-panel="tareas" hidden>
+  <div class="card-x">
+    <div class="card-head"><span class="card-icon"><i class="bi bi-list-task"></i></span><div><h2>Estado por tarea</h2><div class="sub">Cupos necesarios, asignados y faltantes</div></div></div>
+    <div class="table-tools">
+      <div class="search"><i class="bi bi-search"></i><input class="form-control" id="qT" type="search" placeholder="Buscar tarea o responsable" aria-label="Buscar tarea"></div>
+      <select class="form-select" id="fCob" aria-label="Filtrar cobertura"><option value="">Toda cobertura</option><option value="sin_cubrir">Sin cubrir</option><option value="parcial">Parcial</option><option value="cubierta">Cubierta</option></select>
+    </div>
+    <div id="tablaTareas"></div>
+  </div>
+</section>
+<section data-panel="personas" hidden>
+  <div class="card-x">
+    <div class="card-head"><span class="card-icon"><i class="bi bi-person-lines-fill"></i></span><div><h2>Responsabilidades por persona</h2><div class="sub">Fuente: vw_Responsabilidades</div></div>
+      <div class="actions"><div class="search table-tools mb-0"><div class="search"><i class="bi bi-search"></i><input class="form-control form-control-sm" id="qP" type="search" placeholder="Buscar persona" aria-label="Buscar persona"></div></div></div></div>
+    <div class="people-grid" id="personas"></div>
+  </div>
+</section>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-exclamation-diamond"></i></span><div><h2>Tareas sin cubrir</h2><div class="sub">Cupos faltantes</div></div></div>
+      <div id="sinCubrir"></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-person-plus"></i></span><div><h2>Confirmados sin tareas</h2><div class="sub">Candidatos para cubrir cupos</div></div></div>
+      <div id="sinTareas"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pages/responsabilidades.js') }}?v={{ version }}"></script>{% endblock %}

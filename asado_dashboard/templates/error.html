@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ titulo }} · {{ app_name }}</title>
+  <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ version }}">
+</head>
+<body>
+  <div class="content">
+    <div class="card-x error-state mt-5">
+      <div class="ico"><i class="bi bi-shield-exclamation"></i></div>
+      <h2>{{ titulo }}</h2>
+      <p>{{ mensaje }}</p>
+      <a class="btn btn-brand" href="{{ url_for('dashboard.resumen') }}"><i class="bi bi-house"></i> Volver al inicio</a>
+    </div>
+  </div>
+</body>
+</html>

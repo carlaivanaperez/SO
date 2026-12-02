@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ingresar · {{ app_name }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ version }}">
+</head>
+<body>
+{% if cfg.demo_mode %}<div class="demo-ribbon"><i class="bi bi-cone-striped"></i>MODO DEMOSTRACIÓN · datos ficticios</div>{% endif %}
+<div class="login-wrap">
+  <section class="login-art">
+    <div class="d-flex align-items-center gap-3">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" width="52" height="52" alt="">
+      <div><div class="eyebrow">Departamento de Tecnología y Producción</div><strong>Tablero interno</strong></div>
+    </div>
+    <div>
+      <div class="eyebrow">Fin de año 2026</div>
+      <h1>Que no falte nada en la parrilla.</h1>
+      <p class="mb-0">Asistentes, tareas, menú, compras y cuentas claras del asado, en un solo lugar.</p>
+    </div>
+    <small class="opacity-75">Uso interno. El acceso queda registrado.</small>
+  </section>
+  <section class="login-form">
+    <div class="login-card">
+      <h2 class="mb-1">Ingresar</h2>
+      <p class="text-2">Usá el usuario que te asignó la organización.</p>
+      {% if error %}<div class="notice crit" role="alert"><i class="bi bi-exclamation-octagon"></i><div>{{ error }}</div></div>{% endif %}
+      {% if no_users and not cfg.demo_mode %}
+      <div class="notice warn"><i class="bi bi-person-gear"></i><div>Todavía no hay usuarios creados. En la PC servidor ejecutá
+        <code>python manage_users.py agregar &lt;usuario&gt; --rol admin</code> (o volvé a correr <code>setup.bat</code>).</div></div>
+      {% endif %}
+      <form method="post" autocomplete="on" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label" for="usuario">Usuario</label>
+          <input class="form-control form-control-lg" id="usuario" name="usuario" autocomplete="username" required maxlength="80" autofocus>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="password">Contraseña</label>
+          <input class="form-control form-control-lg" id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-ember btn-lg w-100" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i> Ingresar</button>
+      </form>
+      {% if cfg.demo_mode %}
+      <hr class="my-4">
+      <p class="text-2 small mb-2"><i class="bi bi-cone-striped"></i> Solo en modo demostración: ingresar con un perfil de prueba.</p>
+      <form method="post" class="demo-roles">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for key, label in roles.items() %}
+        <button class="btn btn-soft" type="submit" name="demo_rol" value="{{ key }}">Entrar como {{ label }}</button>
+        {% endfor %}
+      </form>
+      {% endif %}
+    </div>
+  </section>
+</div>
+</body>
+</html>

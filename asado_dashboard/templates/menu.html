@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <p class="page-intro mb-0 flex-grow-1">El menú agrupado por momento de consumo, con cantidades totales, cantidad por persona y quién se ocupa de cada cosa.</p>
+  <button class="btn btn-soft btn-sm no-print" type="button" id="printBtn"><i class="bi bi-printer"></i> Imprimir menú</button>
+</div>
+<div class="kpi-grid mb-4" id="kpis"></div>
+<div id="aviso"></div>
+<div id="momentos"><div class="skeleton sk-block mb-3"></div><div class="skeleton sk-block"></div></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pages/menu.js') }}?v={{ version }}"></script>{% endblock %}

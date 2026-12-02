@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <p class="page-intro mb-0 flex-grow-1">Presupuesto, gastos reales y la división del dinero por persona. Los adelantos para compras se separan de los pagos de cuota para no contar dos veces el mismo dinero.</p>
+  {% if has_perm('escribir') %}
+  <div class="d-flex gap-2 no-print">
+    <button class="btn btn-ember btn-sm" type="button" id="btnGasto" data-bs-toggle="modal" data-bs-target="#modalGasto"><i class="bi bi-receipt"></i> Registrar gasto</button>
+    <button class="btn btn-brand btn-sm" type="button" id="btnPago" data-bs-toggle="modal" data-bs-target="#modalPago"><i class="bi bi-cash"></i> Registrar pago</button>
+  </div>
+  {% endif %}
+</div>
+<div id="writeNotice"></div>
+<div id="aviso"></div>
+<div class="kpi-grid mb-3" id="kpis"></div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-bar-chart"></i></span><div><h2>Gasto por categoría</h2><div class="sub">Gastos reales registrados</div></div>
+        <div class="actions"><button class="btn btn-soft btn-sm" type="button" id="catToggle" aria-pressed="false"><i class="bi bi-table"></i> Ver tabla</button></div></div>
+      <div id="catBox"><div class="chart-box h-320"><canvas id="catChart" role="img" aria-label="Gráfico de gasto por categoría"></canvas></div></div>
+      <div id="catTable" hidden></div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card-x h-100">
+      <div class="card-head"><span class="card-icon"><i class="bi bi-piggy-bank"></i></span><div><h2>Recaudación y saldo</h2><div class="sub">Cómo va la caja común</div></div></div>
+      <div id="recaudacion"></div>
+    </div>
+  </div>
+</div>
+
+{% if has_perm('ver_finanzas') %}
+<div class="card-x mt-3">
+  <div class="card-head"><span class="card-icon"><i class="bi bi-people"></i></span><div><h2>División por participante</h2><div class="sub" id="divSub">Cuota, pagos, adelantos y saldo de cada persona</div></div>
+    <div class="actions">{% if has_perm('exportar') %}<button class="btn btn-soft btn-sm" type="button" id="exportDiv"><i class="bi bi-filetype-csv"></i> Exportar CSV</button>{% endif %}</div></div>
+  <div class="table-tools">
+    <div class="search"><i class="bi bi-search"></i><input class="form-control" id="qDiv" type="search" placeholder="Buscar por nombre" aria-label="Buscar participante"></div>
+    <select class="form-select" id="fPago" aria-label="Filtrar por estado de pago">
+      <option value="">Todos los estados de pago</option><option value="pagado">Pagó</option><option value="parcial">Pago parcial</option><option value="no_pago">No pagó</option><option value="reintegro">Con reintegro pendiente</option><option value="adelanto">Adelantó dinero</option>
+    </select>
+  </div>
+  <div id="tablaDiv"></div>
+</div>
+
+<div class="card-x mt-3">
+  <div class="card-head"><span class="card-icon"><i class="bi bi-receipt-cutoff"></i></span><div><h2>Detalle de gastos</h2><div class="sub">Los gastos con "pagado por" son adelantos de esa persona</div></div>
+    <div class="actions">{% if has_perm('exportar') %}<button class="btn btn-soft btn-sm" type="button" id="exportGastos"><i class="bi bi-filetype-csv"></i> Exportar CSV</button>{% endif %}</div></div>
+  <div class="table-tools"><div class="search"><i class="bi bi-search"></i><input class="form-control" id="qG" type="search" placeholder="Buscar gasto" aria-label="Buscar gasto"></div>
+    <select class="form-select" id="fCatG" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select></div>
+  <div id="tablaGastos"></div>
+</div>
+{% else %}
+<div class="card-x mt-3"><div class="na-box"><i class="bi bi-lock"></i><b>Detalle individual restringido</b><small>Los pagos y gastos por persona solo los ven los perfiles Organizador y Administrador.</small></div></div>
+{% endif %}
+
+<div class="card-x mt-3">
+  <div class="card-head"><span class="card-icon"><i class="bi bi-journal-check"></i></span><div><h2>¿Cómo se calcula?</h2></div></div>
+  <div class="row g-3 small text-2">
+    <div class="col-md-4"><b class="d-block text-body">Pago de cuota</b>Dinero entregado a la caja común para cubrir la cuota individual. Es lo único que cuenta como <em>recaudado</em>.</div>
+    <div class="col-md-4"><b class="d-block text-body">Adelanto para compras</b>Dinero que alguien puso para pagar un gasto. Se registra en el gasto ("pagado por") y queda como crédito a su favor: cubre su cuota y el excedente se le reintegra.</div>
+    <div class="col-md-4"><b class="d-block text-body">Saldo de cada persona</b>pagos de cuota + adelantos − reintegros recibidos − cuota. Positivo: se le debe reintegrar. Negativo: debe dinero.</div>
+  </div>
+</div>
+
+{% if has_perm('escribir') %}
+<div class="modal fade" id="modalGasto" tabindex="-1" aria-labelledby="mgTitle" aria-hidden="true">
+  <div class="modal-dialog"><form class="modal-content" id="formGasto" novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5" id="mgTitle"><i class="bi bi-receipt"></i> Registrar gasto</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label" for="gFecha">Fecha</label><input class="form-control" id="gFecha" name="fecha" type="date" required></div>
+      <div class="mb-2"><label class="form-label" for="gCat">Categoría</label><select class="form-select" id="gCat" name="categoria" required></select></div>
+      <div class="mb-2"><label class="form-label" for="gConcepto">Concepto</label><input class="form-control" id="gConcepto" name="concepto" maxlength="200" required></div>
+      <div class="mb-2"><label class="form-label" for="gImporte">Importe ($)</label><input class="form-control" id="gImporte" name="importe" inputmode="decimal" placeholder="12.345,67" required></div>
+      <div class="mb-2"><label class="form-label" for="gPagadoPor">Pagado por (si alguien adelantó el dinero)</label><input class="form-control" id="gPagadoPor" name="pagado_por" maxlength="120" list="personasList" placeholder="Dejar vacío si se pagó con la caja común"></div>
+      <div class="invalid-feedback d-block" id="gErr"></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-ember" type="submit">Guardar gasto</button></div>
+  </form></div>
+</div>
+<div class="modal fade" id="modalPago" tabindex="-1" aria-labelledby="mpTitle" aria-hidden="true">
+  <div class="modal-dialog"><form class="modal-content" id="formPago" novalidate>
+    <div class="modal-header"><h2 class="modal-title fs-5" id="mpTitle"><i class="bi bi-cash"></i> Registrar pago</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label" for="pPersona">Persona</label><input class="form-control" id="pPersona" name="persona" list="personasList" maxlength="120" required></div>
+      <div class="mb-2"><label class="form-label" for="pTipo">Tipo de movimiento</label><select class="form-select" id="pTipo" name="tipo" required></select>
+        <small class="text-3">Los adelantos para compras se registran como gasto con "pagado por", no como pago.</small></div>
+      <div class="mb-2"><label class="form-label" for="pFecha">Fecha</label><input class="form-control" id="pFecha" name="fecha" type="date" required></div>
+      <div class="mb-2"><label class="form-label" for="pImporte">Importe ($)</label><input class="form-control" id="pImporte" name="importe" inputmode="decimal" placeholder="12.345,67" required></div>
+      <div class="mb-2"><label class="form-label" for="pObs">Observaciones</label><input class="form-control" id="pObs" name="observaciones" maxlength="300"></div>
+      <div class="invalid-feedback d-block" id="pErr"></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-brand" type="submit">Guardar pago</button></div>
+  </form></div>
+</div>
+<datalist id="personasList"></datalist>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pages/gastos.js') }}?v={{ version }}"></script>{% endblock %}

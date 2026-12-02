@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <p class="page-intro mb-0 flex-grow-1">Balance final del evento: asistencia, gastos definitivos, cuota, recaudación, deudas y reintegros.</p>
+  <div class="d-flex gap-2 no-print">
+    {% if has_perm('exportar') %}<button class="btn btn-soft btn-sm" type="button" id="exportBtn"><i class="bi bi-filetype-csv"></i> Exportar cierre (CSV)</button>{% endif %}
+    <button class="btn btn-ember btn-sm" type="button" id="printBtn"><i class="bi bi-printer"></i> Imprimir cierre</button>
+  </div>
+</div>
+<div class="print-only mb-3"><h2 id="printTitle">Cierre del evento</h2><small id="printDate"></small></div>
+<div id="estado"></div>
+<div class="kpi-grid mb-3" id="kpis"></div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card-x h-100"><div class="card-head"><span class="card-icon"><i class="bi bi-person-check"></i></span><div><h2>Asistencia</h2><div class="sub">Confirmada vs. efectiva</div></div></div><div id="asistencia"></div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-x h-100"><div class="card-head"><span class="card-icon"><i class="bi bi-scale"></i></span><div><h2>Balance final</h2><div class="sub">Conciliación de la caja común</div></div></div><div id="balance"></div></div>
+  </div>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card-x h-100"><div class="card-head"><span class="card-icon"><i class="bi bi-exclamation-circle"></i></span><div><h2>Deudas pendientes</h2></div></div><div id="deudores"></div></div></div>
+  <div class="col-lg-6"><div class="card-x h-100"><div class="card-head"><span class="card-icon"><i class="bi bi-arrow-return-left"></i></span><div><h2>Reintegros pendientes</h2></div></div><div id="reintegros"></div></div></div>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card-x h-100"><div class="card-head"><span class="card-icon"><i class="bi bi-chat-square-text"></i></span><div><h2>Observaciones</h2><div class="sub">Generadas a partir de los datos</div></div></div><div id="observaciones"></div></div></div>
+  <div class="col-lg-6"><div class="card-x h-100"><div class="card-head"><span class="card-icon"><i class="bi bi-database-exclamation"></i></span><div><h2>Información faltante</h2><div class="sub">Qué falta implementar en la base</div></div></div><div id="faltantes"></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pages/cierre.js') }}?v={{ version }}"></script>{% endblock %}

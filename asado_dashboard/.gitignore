@@ -1,0 +1,15 @@
+# Configuración y secretos
+.env
+instance/
+# Entornos y caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Logs
+logs/*.log*
+!logs/.gitkeep
+# Empaquetado
+dist/
+*.zip

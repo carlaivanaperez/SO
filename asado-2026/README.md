@@ -1,0 +1,88 @@
+# Asado 2026 · Tecnología y Producción
+
+App para organizar el asado de fin de año del departamento: asistentes, tareas,
+menú, compras con calculadora, gastos, pagos, división de la plata y cierre.
+
+Misma arquitectura que _El Almacén del Ferretero_ (FerreStock):
+
+```
+apps/
+  api/   NestJS 10 — API REST con JWT + roles (Render)
+  web/   Next.js 14 — página pública + panel (Vercel)
+packages/
+  db/      Prisma + PostgreSQL (Neon). Fuente de verdad del modelo de datos
+  shared/  Esquemas Zod, tipos y cálculos puros (división, calculadora)
+```
+
+## Puesta en marcha
+
+```bash
+pnpm install
+cp .env.example .env          # completar JWT_SECRET y SEED_ADMIN_PASSWORD
+docker compose up -d db       # o usar Neon (ver .env.example)
+pnpm db:migrate               # aplica las migraciones
+pnpm db:seed                  # admin + evento (+ datos si hay seed-data.json)
+pnpm dev                      # API :3001 · Web :3000
+```
+
+## Perfiles
+
+| Perfil                     | Puede                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| Consulta (`VIEWER`)        | Ver resumen, asistentes, tareas, menú, compras y totales. **No** ve gastos ni pagos individuales |
+| Organización (`ORGANIZER`) | Cargar y editar todo; ver gastos, pagos, división y cierre                                       |
+| Administración (`ADMIN`)   | Lo anterior + gestionar usuarios                                                                 |
+
+La página `/` es pública (fecha, lugar, menú, cuenta regresiva y cantidad de
+confirmados). No muestra nombres ni montos. Todo lo demás exige login.
+
+## Carga inicial de datos
+
+`pnpm db:seed` es idempotente. Crea el usuario admin y el evento (03/12/2026,
+22:30, Campito El Castillito). Si existe `packages/db/prisma/seed-data.json`,
+carga desde ahí áreas, personas, asistencia, tareas, compras, gastos y pagos.
+El formato está en `seed-data.example.json`. Ese archivo tiene datos personales,
+así que está en `.gitignore`.
+
+## Cómo se divide la plata
+
+- **Cuota.** Es la cuota fija del evento, o _gastos ÷ personas que aportan_
+  redondeado hacia arriba al peso. Si el evento cobra acompañantes, cada uno
+  cuenta como una persona más.
+- **Adelanto.** Es un gasto que alguien pagó de su bolsillo (campo "lo pagó" del
+  gasto). Se le computa a favor y no es un pago de cuota.
+- **Saldo** = pagado + adelantos − reintegrado − cuota. Negativo: debe.
+  Positivo: hay que devolverle.
+- **Caja** = recaudado − (gastos − adelantos) − reintegrados.
+- **Balance** = caja + deudas − reintegros pendientes, que debería dar ≈ 0. La
+  diferencia es el redondeo de la cuota.
+
+## Seguridad
+
+- **Contraseñas:** se guardan con argon2. El login se bloquea 10 minutos tras 5
+  fallos (por email + IP).
+- **Sesión y rol:** cada request vuelve a leer el usuario en la base. Una baja o
+  un cambio de rol aplica en el acto.
+- **CORS:** está cerrado. Solo se aceptan los orígenes de `WEB_ORIGIN`.
+- **Cabeceras:** la API devuelve `nosniff`, `DENY` y `no-store`.
+- **Validación:** todo input pasa por Zod.
+- **Auditoría:** se guarda en la tabla `audit_logs`, sin datos personales en el
+  detalle.
+- **Secretos:** van solo en `.env` o en el panel de Render/Vercel. La API no
+  arranca en producción sin `JWT_SECRET`.
+
+## Deploy
+
+- **Neon:** crear el proyecto y copiar las dos cadenas de conexión.
+- **Render:** New → Blueprint con este repo (`render.yaml`). Cargar
+  `DATABASE_URL`, `DIRECT_URL` y `WEB_ORIGIN`. Las migraciones se aplican al
+  arrancar. Después, correr el seed una vez contra Neon desde una PC con el
+  `.env` apuntando a Neon (`pnpm db:seed`).
+- **Vercel:** Root Directory `apps/web`. Variable `API_PUBLIC_URL` = URL de la
+  API en Render.
+
+## Verificación
+
+- `pnpm typecheck`
+- `pnpm test`: tests de división, calculadora y bloqueo de login.
+- `pnpm build`

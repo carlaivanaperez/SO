@@ -1,0 +1,25 @@
+# Blueprint de Render para la API del Asado 2026.
+# En Render: New → Blueprint → conectar este repo. Pide las variables sync:false.
+services:
+  - type: web
+    name: asado-2026-api
+    runtime: node
+    plan: free
+    buildCommand: npm install -g pnpm@9.12.0 && pnpm install --frozen-lockfile --prod=false && pnpm turbo run build --filter=@asado/api
+    # Aplica migraciones pendientes (idempotente) y arranca la API.
+    startCommand: pnpm --filter @asado/db migrate:deploy && node apps/api/dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # Neon "pooled"
+        sync: false
+      - key: DIRECT_URL # Neon conexión directa
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      # URL de la web en Vercel (obligatoria: CORS cerrado). Ej: https://asado-2026.vercel.app
+      - key: WEB_ORIGIN
+        sync: false

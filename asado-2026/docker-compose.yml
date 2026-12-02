@@ -1,0 +1,16 @@
+# Postgres local para desarrollo (alternativa: Neon en la nube, ver README).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: asado
+      POSTGRES_PASSWORD: asado
+      POSTGRES_DB: asado
+    ports:
+      - "5432:5432"
+    volumes:
+      - asado_pgdata:/var/lib/postgresql/data
+
+volumes:
+  asado_pgdata:

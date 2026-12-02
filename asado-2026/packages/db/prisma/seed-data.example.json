@@ -1,0 +1,55 @@
+{
+  "_comentario": "Copiar como seed-data.json (no se commitea) y completar. 'key' es una clave libre por persona (p. ej. legajo o iniciales) que se usa para referenciarla en el resto del archivo. Momentos: STARTER, MAIN, SIDES, DRINKS, DESSERT, OTHER. Estados de asistencia: PENDING, CONFIRMED, DECLINED. Tareas: TODO, IN_PROGRESS, DONE. Ítems: PENDING, IN_PROGRESS, BOUGHT. Pagos: QUOTA (paga cuota) o REIMBURSEMENT (se le devuelve). En gastos, 'paidBy' = persona que lo pagó de su bolsillo (cuenta como adelanto).",
+  "areas": ["Área de ejemplo A", "Área de ejemplo B"],
+  "people": [
+    { "key": "p1", "firstName": "Nombre", "lastName": "Apellido", "area": "Área de ejemplo A" },
+    { "key": "p2", "firstName": "Otro", "lastName": "Ejemplo", "area": "Área de ejemplo B" }
+  ],
+  "attendance": [
+    {
+      "person": "p1",
+      "status": "CONFIRMED",
+      "companions": 0,
+      "diet": "Común",
+      "respondedAt": "2026-11-10"
+    },
+    { "person": "p2", "status": "PENDING" }
+  ],
+  "tasks": [
+    { "title": "Asador", "slots": 2, "people": ["p1"] },
+    { "title": "Compra de bebidas", "slots": 1, "people": [] }
+  ],
+  "items": [
+    {
+      "moment": "STARTER",
+      "category": "Carne",
+      "name": "Chorizos",
+      "quantity": 2.6,
+      "unit": "kg",
+      "unitPrice": 9800,
+      "responsible": "p1"
+    },
+    {
+      "moment": "DRINKS",
+      "category": "Bebidas",
+      "name": "Gaseosas",
+      "presentation": "Botella 2,25 L",
+      "quantity": 12,
+      "unit": "un",
+      "inCalculator": false
+    }
+  ],
+  "expenses": [
+    {
+      "date": "2026-11-28",
+      "category": "Alquiler / lugar",
+      "description": "Seña del lugar",
+      "amount": 60000,
+      "method": "Transferencia",
+      "paidBy": "p1"
+    }
+  ],
+  "payments": [
+    { "person": "p2", "type": "QUOTA", "amount": 15000, "date": "2026-12-01", "method": "Efectivo" }
+  ]
+}

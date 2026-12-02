@@ -383,6 +383,15 @@ Tecnología y Producción. Tiene su propia documentación (`asado_dashboard/READ
 `docs/`) y sus pruebas (`python -m pytest` dentro de esa carpeta). Las convenciones
 de este archivo (TypeScript, pnpm, Prisma) no aplican ahí.
 
+## 14. Proyecto independiente: `asado-2026/`
+
+La carpeta `asado-2026/` es la **versión web del asado 2026**: un monorepo propio
+(pnpm + Turborepo: NestJS + Next.js + Prisma/Postgres) con la misma arquitectura
+que FerreStock pero **independiente**. No es workspace de este monorepo (el
+`pnpm-workspace.yaml` raíz solo incluye `apps/*` y `packages/*`). Se trabaja
+desde adentro (`cd asado-2026 && pnpm install`) y tiene su propio `CLAUDE.md` y
+`README.md`. Está acá provisoriamente hasta moverla a un repo propio.
+
 ## 11. Mantener este archivo
 
 Si cambiás la arquitectura, agregás un workspace, cambiás comandos, o modificás

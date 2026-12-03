@@ -136,12 +136,25 @@ async function main() {
   }
 
   // ── Datos del archivo ──
+  // En producción no hay archivo (datos personales fuera de git): se puede pasar
+  // el mismo JSON en la variable SEED_DATA_JSON. Solo se aplica si la base todavía
+  // no tiene personas, así dejarla cargada no pisa lo editado desde el panel.
   const file = resolve(__dirname, "seed-data.json");
-  if (!existsSync(file)) {
-    console.log("ℹ Sin prisma/seed-data.json: solo se cargaron el usuario y el evento.");
+  let raw: string | undefined;
+  if (existsSync(file)) {
+    raw = readFileSync(file, "utf8");
+  } else if (process.env.SEED_DATA_JSON?.trim()) {
+    if ((await prisma.person.count()) > 0) {
+      console.log("ℹ SEED_DATA_JSON ignorada: la base ya tiene personas. Podés borrar la variable.");
+      return;
+    }
+    raw = process.env.SEED_DATA_JSON;
+  }
+  if (!raw) {
+    console.log("ℹ Sin seed-data.json ni SEED_DATA_JSON: solo se cargaron el usuario y el evento.");
     return;
   }
-  const data = JSON.parse(readFileSync(file, "utf8")) as SeedData;
+  const data = JSON.parse(raw) as SeedData;
   const eventId = event.id;
 
   if (data.event) {

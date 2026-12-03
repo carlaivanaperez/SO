@@ -235,6 +235,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .countdown div { background: rgb(255 255 255 / 0.1); border: 1px solid rgb(255 255 255 / 0.15); border-radius: 12px; padding: 10px 14px; min-width: 76px; text-align: center; }
 .countdown b { display: block; font-size: 1.8rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .countdown span { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.8; }
+.countdown.in-panel { margin-top: 12px; }
+.countdown.in-panel div { background: var(--surface-2); border-color: var(--border); padding: 8px 12px; min-width: 64px; }
+.countdown.in-panel b { font-size: 1.5rem; }
 .menu-moment { border-left: 3px solid var(--accent); padding-left: 12px; margin-bottom: 16px; }
 .menu-moment ul { margin: 4px 0 0; padding-left: 18px; }
 .footer { color: var(--text-3); font-size: 0.82rem; padding: 24px 0; text-align: center; }

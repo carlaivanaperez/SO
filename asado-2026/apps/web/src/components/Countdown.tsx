@@ -2,7 +2,15 @@
 import { useEffect, useState } from "react";
 
 /** Cuenta regresiva hasta la fecha/hora del evento (hora de Argentina, UTC−3). */
-export function Countdown({ date, time }: { date: string; time: string }) {
+export function Countdown({
+  date,
+  time,
+  className = "",
+}: {
+  date: string;
+  time: string;
+  className?: string;
+}) {
   const target = new Date(`${date}T${time}:00-03:00`).getTime();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -10,11 +18,11 @@ export function Countdown({ date, time }: { date: string; time: string }) {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  if (now === null) return <div className="countdown" aria-hidden="true" />;
+  if (now === null) return <div className={`countdown ${className}`} aria-hidden="true" />;
   const diff = target - now;
   if (diff <= 0) {
     return (
-      <p className="countdown" style={{ fontSize: "1.2rem" }}>
+      <p className={`countdown ${className}`} style={{ fontSize: "1.2rem" }}>
         {diff > -6 * 3600_000 ? "🔥 ¡Es hoy! El fuego ya está prendido." : "¡Gracias por venir! 🙌"}
       </p>
     );
@@ -27,7 +35,7 @@ export function Countdown({ date, time }: { date: string; time: string }) {
     { v: s % 60, l: "seg" },
   ];
   return (
-    <div className="countdown" role="timer" aria-live="off">
+    <div className={`countdown ${className}`} role="timer" aria-live="off">
       {parts.map((p) => (
         <div key={p.l}>
           <b>{String(p.v).padStart(2, "0")}</b>

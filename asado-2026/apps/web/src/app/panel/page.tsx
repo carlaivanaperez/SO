@@ -4,6 +4,7 @@ import { fmtMoney } from "@asado/shared";
 import { api } from "@/lib/api";
 import { usePanel, useLoad } from "@/lib/panel";
 import { NoEvent } from "@/lib/NoEvent";
+import { Countdown } from "@/components/Countdown";
 import { Bars, ErrorBox, Kpi, Loading, Progress, SegBar } from "@/components/ui";
 
 const ALERT_ICON = { info: "ℹ️", warning: "⚠️", critical: "⛔" } as const;
@@ -37,8 +38,10 @@ export default function SummaryPage() {
               month: "long",
             })}{" "}
             · {event.dinnerTime} h · {event.venue}
-            {daysLeft >= 0 ? ` · faltan ${daysLeft} día(s)` : ""}
           </p>
+          {!event.closedAt && daysLeft >= -1 && (
+            <Countdown date={event.date} time={event.dinnerTime} className="in-panel" />
+          )}
         </div>
       </div>
 

@@ -26,6 +26,16 @@ const prisma = new PrismaClient();
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
 type SeedData = {
+  event?: {
+    name?: string;
+    date?: string;
+    dinnerTime?: string;
+    arrivalTime?: string | null;
+    venue?: string;
+    address?: string | null;
+    publicNotes?: string | null;
+    calcBasePeople?: number;
+  };
   areas?: string[];
   people?: {
     key: string;
@@ -34,6 +44,7 @@ type SeedData = {
     area?: string;
     email?: string;
     phone?: string;
+    active?: boolean;
   }[];
   attendance?: {
     person: string;
@@ -133,6 +144,14 @@ async function main() {
   const data = JSON.parse(readFileSync(file, "utf8")) as SeedData;
   const eventId = event.id;
 
+  if (data.event) {
+    const { date, ...rest } = data.event;
+    await prisma.event.update({
+      where: { id: eventId },
+      data: { ...rest, ...(date ? { date: d(date) } : {}) },
+    });
+  }
+
   await prisma.$transaction(
     async (tx) => {
       const areaIds = new Map<string, string>();
@@ -165,6 +184,7 @@ async function main() {
           areaId: await areaId(p.area),
           email: p.email?.toLowerCase() ?? null,
           phone: p.phone ?? null,
+          active: p.active ?? true,
         };
         const row = existing
           ? await tx.person.update({ where: { id: existing.id }, data: fields })

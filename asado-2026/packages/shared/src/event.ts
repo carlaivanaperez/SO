@@ -81,7 +81,9 @@ export type AttendanceInput = z.infer<typeof attendanceSchema>;
 export const updateAttendanceSchema = attendanceSchema.omit({ personId: true }).partial();
 export type UpdateAttendanceInput = z.infer<typeof updateAttendanceSchema>;
 
-export const dietOptions = ["Común", "Vegetariana", "Vegana", "Sin TACC", "Sin cerdo", "Otra"];
+export const dietOptions = [
+  "Sin preferencia",
+  "Común", "Vegetariana", "Vegana", "Sin TACC", "Sin cerdo", "Otra"];
 
 // ─── Tareas ──────────────────────────────────────────────────────
 export const taskStatusSchema = z.enum(["TODO", "IN_PROGRESS", "DONE"]);
@@ -105,17 +107,27 @@ export const updateTaskSchema = taskSchema.partial();
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 
 // ─── Ítems de menú / compras ─────────────────────────────────────
-export const menuMomentSchema = z.enum(["STARTER", "MAIN", "SIDES", "DRINKS", "DESSERT", "OTHER"]);
+export const menuMomentSchema = z.enum([
+  "APPETIZER",
+  "STARTER",
+  "MAIN",
+  "SIDES",
+  "DRINKS",
+  "DESSERT",
+  "OTHER",
+]);
 export type MenuMomentDTO = z.infer<typeof menuMomentSchema>;
 export const menuMomentLabels: Record<MenuMomentDTO, string> = {
-  STARTER: "Entrada",
+  APPETIZER: "Picada",
+  STARTER: "Entrada de parrilla",
   MAIN: "Plato principal",
   SIDES: "Acompañamientos",
   DRINKS: "Bebidas",
-  DESSERT: "Postre",
-  OTHER: "Insumos y otros",
+  DESSERT: "Postre y sobremesa",
+  OTHER: "Insumos y logística",
 };
 export const menuMomentOrder: MenuMomentDTO[] = [
+  "APPETIZER",
   "STARTER",
   "MAIN",
   "SIDES",

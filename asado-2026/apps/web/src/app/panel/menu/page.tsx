@@ -6,6 +6,7 @@ import { NoEvent } from "@/lib/NoEvent";
 import { ErrorBox, Loading } from "@/components/ui";
 
 const ICON = {
+  APPETIZER: "🧀",
   STARTER: "🌭",
   MAIN: "🥩",
   SIDES: "🥗",

@@ -29,6 +29,9 @@ Zod/tipos compartidos (`packages/shared`). Ver README para comandos y deploy.
   montos.
 - **Secretos:** nunca se commitean. `seed-data.json` (datos personales) está en
   `.gitignore`.
+- **Datos iniciales:** `tools/xlsx_to_seed.py` convierte el Excel del DBA a
+  `seed-data.json` (ver README). Momentos del menú: `APPETIZER` (Picada),
+  `STARTER`, `MAIN`, `SIDES`, `DRINKS`, `DESSERT`, `OTHER`.
 - **Antes de commitear:** `pnpm typecheck && pnpm test`.
 
 ## Mantener este archivo

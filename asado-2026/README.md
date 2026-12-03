@@ -44,6 +44,20 @@ carga desde ahí áreas, personas, asistencia, tareas, compras, gastos y pagos.
 El formato está en `seed-data.example.json`. Ese archivo tiene datos personales,
 así que está en `.gitignore`.
 
+Para generarlo desde el Excel exportado de la base del DBA (`base_asado.xlsx`,
+hojas `asado *`):
+
+```bash
+python3 -I tools/xlsx_to_seed.py base_asado.xlsx packages/db/prisma/seed-data.json
+pnpm db:seed
+```
+
+El conversor mapea los momentos del menú (Picada, Entrada de parrilla, Plato
+principal, Acompañamientos, Bebidas, Postre y sobremesa, Insumos y logística),
+toma `modo_calculo` del producto (los `fijo` no escalan en la calculadora),
+descarta emails mal formados y también actualiza los datos del evento (lugar,
+hora de llegada, notas, personas base).
+
 ## Cómo se divide la plata
 
 - **Cuota.** Es la cuota fija del evento, o _gastos ÷ personas que aportan_

@@ -163,12 +163,13 @@ model TaskAssignment {
 
 // ─── Menú y compras ──────────────────────────────────────────────
 enum MenuMoment {
-  STARTER // Entrada
+  APPETIZER // Picada
+  STARTER // Entrada de parrilla
   MAIN // Plato principal
   SIDES // Acompañamientos
   DRINKS // Bebidas
-  DESSERT // Postre
-  OTHER // Insumos / otros
+  DESSERT // Postre y sobremesa
+  OTHER // Insumos y logística
 }
 
 enum ItemStatus {

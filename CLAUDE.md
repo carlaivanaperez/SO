@@ -390,7 +390,10 @@ La carpeta `asado-2026/` es la **versión web del asado 2026**: un monorepo prop
 que FerreStock pero **independiente**. No es workspace de este monorepo (el
 `pnpm-workspace.yaml` raíz solo incluye `apps/*` y `packages/*`). Se trabaja
 desde adentro (`cd asado-2026 && pnpm install`) y tiene su propio `CLAUDE.md` y
-`README.md`. Está acá provisoriamente hasta moverla a un repo propio.
+`README.md`. Publicada en https://asado-2026.vercel.app (Vercel, proyecto
+`asado-2026`) y https://asado-2026-api.onrender.com (Render), desde la rama
+`claude/asado-dashboard-2026-nq5t8v`, con la base Neon de FerreStock en el
+schema `asado`. Está acá provisoriamente hasta moverla a un repo propio.
 
 ## 11. Mantener este archivo
 

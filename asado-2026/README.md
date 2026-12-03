@@ -100,6 +100,12 @@ Se publica desde la rama `claude/asado-dashboard-2026-nq5t8v` del repo `SO`
   Directory `asado-2026/apps/web`, Production Branch = la rama de arriba.
   Variable `API_PUBLIC_URL` = URL de la API en Render (cambiarla requiere
   redeploy).
+- **Datos iniciales en producción:** variable `SEED_DATA_JSON` en Render con el
+  contenido de `seed-data.json` (una línea). El seed la aplica al arrancar solo
+  si la base no tiene personas; después se puede borrar.
+
+En producción: web https://asado-2026.vercel.app · API
+https://asado-2026-api.onrender.com
 
 ## Verificación
 

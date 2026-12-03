@@ -87,13 +87,19 @@ hora de llegada, notas, personas base).
 
 ## Deploy
 
-- **Neon:** crear el proyecto y copiar las dos cadenas de conexión.
-- **Render:** New → Blueprint con este repo (`render.yaml`). Cargar
-  `DATABASE_URL`, `DIRECT_URL` y `WEB_ORIGIN`. Las migraciones se aplican al
-  arrancar. Después, correr el seed una vez contra Neon desde una PC con el
-  `.env` apuntando a Neon (`pnpm db:seed`).
-- **Vercel:** Root Directory `apps/web`. Variable `API_PUBLIC_URL` = URL de la
-  API en Render.
+Se publica desde la rama `claude/asado-dashboard-2026-nq5t8v` del repo `SO`
+(la app vive en la carpeta `asado-2026/`).
+
+- **Neon:** las mismas cadenas que FerreStock, con `schema=asado` (tablas
+  separadas).
+- **Render:** New → Blueprint con este repo (`render.yaml`, `rootDir:
+  asado-2026`). Cargar `DATABASE_URL`, `DIRECT_URL`, `SEED_ADMIN_EMAIL`,
+  `SEED_ADMIN_PASSWORD` y `WEB_ORIGIN`. Al arrancar aplica migraciones y corre
+  el seed (crea admin y evento si faltan).
+- **Vercel:** proyecto `asado-2026` (https://asado-2026.vercel.app). Root
+  Directory `asado-2026/apps/web`, Production Branch = la rama de arriba.
+  Variable `API_PUBLIC_URL` = URL de la API en Render (cambiarla requiere
+  redeploy).
 
 ## Verificación
 

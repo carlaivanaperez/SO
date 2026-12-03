@@ -6,12 +6,15 @@ services:
     runtime: node
     plan: free
     buildCommand: npm install -g pnpm@9.12.0 && pnpm install --frozen-lockfile --prod=false && pnpm turbo run build --filter=@asado/api
-    # Aplica migraciones pendientes (idempotente) y arranca la API.
-    startCommand: pnpm --filter @asado/db migrate:deploy && node apps/api/dist/main.js
+    # Aplica migraciones pendientes, corre el seed (idempotente: solo crea el
+    # admin y el evento si faltan) y arranca la API.
+    rootDir: asado-2026
+    startCommand: pnpm --filter @asado/db migrate:deploy && pnpm --filter @asado/db seed && node apps/api/dist/main.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
+      # Mismas cadenas de Neon que FerreStock pero con ?schema=asado (tablas separadas).
       - key: DATABASE_URL # Neon "pooled"
         sync: false
       - key: DIRECT_URL # Neon conexión directa
@@ -20,6 +23,11 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 12h
+      # Admin inicial que crea el seed la primera vez (cambiar la clave en "Mi cuenta").
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
       # URL de la web en Vercel (obligatoria: CORS cerrado). Ej: https://asado-2026.vercel.app
       - key: WEB_ORIGIN
         sync: false

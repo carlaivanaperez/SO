@@ -1,0 +1,61 @@
+{
+  "event": { "quotaOverride": 16000 },
+  "attendance": [
+    {
+      "person": "Nombre Apellido",
+      "status": "CONFIRMED",
+      "companions": 1,
+      "contributes": false,
+      "exemptReason": "Donó $50.000 en efectivo (cubre también a su hijo)"
+    },
+    {
+      "person": "Otra Persona",
+      "status": "CONFIRMED",
+      "contributes": false,
+      "exemptReason": "Donó los helados"
+    },
+    { "person": "Alguien Mas", "status": "CONFIRMED" }
+  ],
+  "expenses": [
+    {
+      "date": "2026-12-03",
+      "category": "Carne",
+      "description": "Gastos del asado (adelanto)",
+      "amount": 36070,
+      "method": "Efectivo",
+      "paidBy": "Alguien Mas"
+    },
+    {
+      "date": "2026-12-03",
+      "category": "Otros",
+      "description": "Resto de los gastos",
+      "amount": 1000.5
+    }
+  ],
+  "payments": [
+    {
+      "person": "Nombre Apellido",
+      "type": "DONATION",
+      "amount": 50000,
+      "date": "2026-12-03",
+      "method": "Efectivo",
+      "notes": "Donación en efectivo"
+    },
+    {
+      "person": "Alguien Mas",
+      "type": "REIMBURSEMENT",
+      "amount": 2070,
+      "date": "2026-12-04",
+      "method": "Transferencia",
+      "notes": "1ª transferencia"
+    },
+    {
+      "person": "Alguien Mas",
+      "type": "QUOTA",
+      "amount": 16000,
+      "date": "2026-12-04",
+      "method": "Transferencia",
+      "notes": "Cuota"
+    }
+  ]
+}

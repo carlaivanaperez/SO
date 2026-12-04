@@ -80,8 +80,9 @@ export default function AttendancePage() {
       name: "contributes",
       label: "Aporta a la división del gasto",
       type: "checkbox",
-      help: "desmarcar para invitados que no pagan",
+      help: "desmarcar para quien no paga cuota (donó, invitado, se retiró…)",
     },
+    { name: "exemptReason", label: "Motivo de la excepción", help: "solo si no aporta" },
     ...(!isNew
       ? [
           {
@@ -256,7 +257,11 @@ export default function AttendancePage() {
                 <tr key={r.id}>
                   <td>
                     <b>{r.name}</b>
-                    {!r.contributes && <div className="small muted">No aporta</div>}
+                    {!r.contributes && (
+                      <div className="small muted">
+                        Exceptuado{r.exemptReason ? `: ${r.exemptReason}` : ""}
+                      </div>
+                    )}
                     {r.attended !== null && (
                       <div className="small muted">{r.attended ? "✔ Asistió" : "✘ No asistió"}</div>
                     )}

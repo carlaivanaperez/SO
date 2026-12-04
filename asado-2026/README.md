@@ -67,9 +67,27 @@ hora de llegada, notas, personas base).
   gasto). Se le computa a favor y no es un pago de cuota.
 - **Saldo** = pagado + adelantos − reintegrado − cuota. Negativo: debe.
   Positivo: hay que devolverle.
-- **Caja** = recaudado − (gastos − adelantos) − reintegrados.
-- **Balance** = caja + deudas − reintegros pendientes, que debería dar ≈ 0. La
-  diferencia es el redondeo de la cuota.
+- **Donación en dinero.** Pago de tipo "Donación": entra a la caja pero no cubre
+  la cuota de nadie. Quien dona y no paga cuota se marca como **exceptuado**
+  (asistencia → "no aporta" + motivo).
+- **Caja** = recaudado + donaciones − (gastos − adelantos) − reintegrados.
+- **Saldo final** = gastos − donaciones − cuotas. Con cuota calculada da ≈ 0
+  (redondeo). Con **cuota fija** puede quedar una diferencia sin cubrir: se
+  muestra y se avisa, pero **no** se recalcula la cuota ni se reparte sola.
+- **Estado de cada comensal:** pendiente de pago, pagado, exceptuado, reintegro
+  pendiente o reintegro realizado (`participantStatus` en `division.ts`).
+
+### Cargar una liquidación sin duplicar
+
+`tools/apply_plan.mjs` aplica un plan JSON (asistencia y excepciones, cuota fija,
+gastos con adelantos, pagos, reintegros y donaciones) contra la API. Es
+idempotente y valida todos los nombres antes de escribir. Formato en
+`tools/plan.example.json`; el plan real tiene datos personales y va fuera del repo.
+
+```bash
+ASADO_API=https://asado-2026-api.onrender.com ASADO_EMAIL=admin@asado.local \
+ASADO_PASSWORD=... node tools/apply_plan.mjs plan.json --dry-run
+```
 
 ## Seguridad
 

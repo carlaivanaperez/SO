@@ -75,6 +75,7 @@ export const attendanceSchema = z.object({
   respondedAt: dateOnly.optional().nullable(),
   comment: optText(500),
   contributes: z.boolean().default(true),
+  exemptReason: optText(200),
   attended: z.boolean().optional().nullable(),
 });
 export type AttendanceInput = z.infer<typeof attendanceSchema>;
@@ -176,11 +177,12 @@ export type ExpenseInput = z.infer<typeof expenseSchema>;
 export const updateExpenseSchema = expenseSchema.partial();
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
 
-export const paymentTypeSchema = z.enum(["QUOTA", "REIMBURSEMENT"]);
+export const paymentTypeSchema = z.enum(["QUOTA", "REIMBURSEMENT", "DONATION"]);
 export type PaymentTypeDTO = z.infer<typeof paymentTypeSchema>;
 export const paymentTypeLabels: Record<PaymentTypeDTO, string> = {
   QUOTA: "Pago de cuota",
   REIMBURSEMENT: "Reintegro",
+  DONATION: "Donación en dinero",
 };
 
 export const paymentSchema = z.object({

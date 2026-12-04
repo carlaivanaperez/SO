@@ -4,10 +4,10 @@ import {
   expenseCategories,
   fmtMoney,
   paymentMethods,
-  paymentStateLabels,
+  participantStatusLabels,
   paymentTypeLabels,
   type ExpenseDTO,
-  type PaymentState,
+  type ParticipantStatus,
 } from "@asado/shared";
 import { api } from "@/lib/api";
 import { confirmAndRun, useLoad, usePanel } from "@/lib/panel";
@@ -15,12 +15,15 @@ import { NoEvent } from "@/lib/NoEvent";
 import { FormModal, type FieldDef, type FormValues } from "@/components/FormModal";
 import { Bars, downloadCsv, ErrorBox, Kpi, Loading, Tag, type Tone } from "@/components/ui";
 
-const STATE_TONE: Record<PaymentState, Tone> = {
+const STATUS_TONE: Record<ParticipantStatus, Tone> = {
+  PENDING_PAYMENT: "crit",
   PAID: "ok",
-  PARTIAL: "warn",
-  UNPAID: "crit",
-  NO_QUOTA: "mute",
+  EXEMPT: "mute",
+  REIMB_PENDING: "warn",
+  REIMB_DONE: "info",
+  NOT_ATTENDING: "mute",
 };
+const PAY_TONE: Record<string, Tone> = { QUOTA: "ok", REIMBURSEMENT: "info", DONATION: "warn" };
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function MoneyPage() {
@@ -45,7 +48,7 @@ export default function MoneyPage() {
     type?: string;
     amount?: number;
   } | null>(null);
-  const [filter, setFilter] = useState<"" | PaymentState | "REIMB">("");
+  const [filter, setFilter] = useState<"" | ParticipantStatus | "PARTICIPANTS">("PARTICIPANTS");
 
   if (!event) return <NoEvent />;
   if (!editor)
@@ -124,7 +127,7 @@ export default function MoneyPage() {
     .map(([label, value]) => ({ label, value }))
     .sort((a, b) => b.value - a.value);
   const rows = (d?.rows ?? []).filter((r) =>
-    !filter ? true : filter === "REIMB" ? r.pendingReimbursement > 0 : r.state === filter
+    !filter ? true : filter === "PARTICIPANTS" ? r.status !== "NOT_ATTENDING" : r.status === filter
   );
 
   return (
@@ -135,12 +138,13 @@ export default function MoneyPage() {
           <p className="muted">
             Gastos reales, pagos de cuota y quién debe o a quién hay que devolverle. Un gasto que
             alguien pagó de su bolsillo es un
-            <b> adelanto</b>, no un pago de cuota.
+            <b> adelanto</b>, no un pago de cuota. Una <b>donación en dinero</b> entra a la caja
+            pero no cubre la cuota de nadie.
           </p>
         </div>
         <div className="row no-print">
           <button className="btn" onClick={() => setPayModal({})}>
-            + Pago / reintegro
+            + Pago / reintegro / donación
           </button>
           <button className="btn btn-accent" onClick={() => setExpModal({})}>
             + Gasto
@@ -150,35 +154,46 @@ export default function MoneyPage() {
 
       <ErrorBox error={division.error || expenses.error || payments.error} />
       {t && (
-        <div className="kpis">
-          <Kpi label="Gastos" value={fmtMoney(t.expenses)} />
-          <Kpi
-            label="Cuota"
-            value={fmtMoney(t.quotaPerUnit)}
-            sub={
-              t.quotaSource === "fixed"
-                ? "fija (definida en Evento)"
-                : `calculada: gastos / ${t.units} personas`
-            }
-          />
-          <Kpi
-            label="Recaudado"
-            value={fmtMoney(t.collected)}
-            sub={t.collectedPct !== null ? `${t.collectedPct}% de las cuotas` : undefined}
-          />
-          <Kpi label="Adelantos" value={fmtMoney(t.advances)} />
-          <Kpi
-            label="Deuda pendiente"
-            value={fmtMoney(t.pendingDebt)}
-            sub={`${t.unpaidCount} no pagaron · ${t.partialCount} parcial`}
-          />
-          <Kpi label="A reintegrar" value={fmtMoney(t.pendingReimbursements)} />
-          <Kpi
-            label="Caja"
-            value={fmtMoney(t.cash)}
-            sub={`Balance de control: ${fmtMoney(t.balance, 2)}`}
-          />
-        </div>
+        <>
+          <p className="muted" style={{ marginTop: 0 }}>
+            <b>{t.diners}</b> comensales · <b>{t.units}</b> a liquidar · <b>{t.exemptPeople}</b>{" "}
+            exceptuados · cuota {t.quotaSource === "fixed" ? "fija" : "calculada"} de{" "}
+            <b>{fmtMoney(t.quotaPerUnit)}</b>
+            {t.quotaSource === "fixed" ? " (definida en Evento, no se recalcula)" : ""}
+          </p>
+          <div className="kpis">
+            <Kpi
+              label="Gastos totales"
+              value={fmtMoney(t.expenses, 2)}
+              sub={`adelantos incluidos: ${fmtMoney(t.advances)}`}
+            />
+            <Kpi label="Donaciones" value={fmtMoney(t.donations)} />
+            <Kpi
+              label="Aportes previstos"
+              value={fmtMoney(t.quotaSum)}
+              sub={`${t.units} × ${fmtMoney(t.quotaPerUnit)}`}
+            />
+            <Kpi
+              label="Aportes recibidos"
+              value={fmtMoney(t.collected)}
+              sub={
+                t.collectedPct !== null ? `${t.collectedPct}% de las cuotas cubierto (con adelantos)` : undefined
+              }
+            />
+            <Kpi
+              label="Cobros pendientes"
+              value={fmtMoney(t.pendingDebt)}
+              sub={`${t.unpaidCount} sin pagar · ${t.partialCount} parcial`}
+            />
+            <Kpi label="Reintegros realizados" value={fmtMoney(t.reimbursed)} />
+            <Kpi label="Reintegros pendientes" value={fmtMoney(t.pendingReimbursements)} />
+            <Kpi
+              label={t.shortfall >= 0 ? "Saldo final sin cubrir" : "Saldo final a favor"}
+              value={fmtMoney(Math.abs(t.shortfall), 2)}
+              sub="gastos − donaciones − cuotas"
+            />
+          </div>
+        </>
       )}
       {d?.warnings.map((w) => (
         <p key={w} className="alert alert-warn">
@@ -197,11 +212,13 @@ export default function MoneyPage() {
               onChange={(e) => setFilter(e.target.value as never)}
               aria-label="Filtrar estado"
             >
-              <option value="">Todos</option>
-              <option value="UNPAID">No pagó</option>
-              <option value="PARTIAL">Pago parcial</option>
-              <option value="PAID">Pagó</option>
-              <option value="REIMB">Con reintegro pendiente</option>
+              <option value="PARTICIPANTS">Comensales</option>
+              <option value="">Todos (incluye quienes no van)</option>
+              {(Object.keys(participantStatusLabels) as ParticipantStatus[]).map((k) => (
+                <option key={k} value={k}>
+                  {participantStatusLabels[k]}
+                </option>
+              ))}
             </select>
             <button
               className="btn btn-sm"
@@ -215,8 +232,11 @@ export default function MoneyPage() {
                     "Pagado",
                     "Adelantos",
                     "Reintegrado",
-                    "Saldo",
+                    "Donó",
+                    "Debe abonar",
+                    "Debe recibir",
                     "Estado",
+                    "Motivo excepción",
                   ],
                   rows.map((r) => [
                     r.name,
@@ -225,8 +245,11 @@ export default function MoneyPage() {
                     r.paid,
                     r.advances,
                     r.reimbursed,
-                    r.balance,
-                    paymentStateLabels[r.state],
+                    r.donated,
+                    r.debt,
+                    r.pendingReimbursement,
+                    participantStatusLabels[r.status],
+                    r.exemptReason,
                   ])
                 )
               }
@@ -257,7 +280,11 @@ export default function MoneyPage() {
                   <tr key={r.personId}>
                     <td>
                       <b>{r.name}</b>
-                      {r.units > 1 && <div className="small muted">{r.units} personas</div>}
+                      {r.headcount > 1 && <div className="small muted">{r.headcount} personas</div>}
+                      {r.exemptReason && <div className="small muted">{r.exemptReason}</div>}
+                      {r.donated > 0 && (
+                        <div className="small muted">Donó {fmtMoney(r.donated)}</div>
+                      )}
                     </td>
                     <td className="num">{fmtMoney(r.quota)}</td>
                     <td className="num">{fmtMoney(r.paid)}</td>
@@ -276,11 +303,12 @@ export default function MoneyPage() {
                       {r.debt
                         ? `debe ${fmtMoney(r.debt)}`
                         : r.pendingReimbursement
-                          ? `a favor ${fmtMoney(r.pendingReimbursement)}`
+                          ? `recibe ${fmtMoney(r.pendingReimbursement)}`
                           : "—"}
                     </td>
                     <td>
-                      <Tag tone={STATE_TONE[r.state]}>{paymentStateLabels[r.state]}</Tag>
+                      <Tag tone={STATUS_TONE[r.status]}>{participantStatusLabels[r.status]}</Tag>
+                      {r.state === "PARTIAL" && <div className="small muted">pago parcial</div>}
                     </td>
                     <td className="actions no-print">
                       {r.debt > 0 && (
@@ -396,9 +424,7 @@ export default function MoneyPage() {
                       {p.notes && <div className="small muted">{p.notes}</div>}
                     </td>
                     <td>
-                      <Tag tone={p.type === "QUOTA" ? "ok" : "info"}>
-                        {paymentTypeLabels[p.type]}
-                      </Tag>
+                      <Tag tone={PAY_TONE[p.type] ?? "info"}>{paymentTypeLabels[p.type]}</Tag>
                       {p.method && <div className="small muted">{p.method}</div>}
                     </td>
                     <td className="num">{fmtMoney(p.amount)}</td>

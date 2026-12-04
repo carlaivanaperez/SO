@@ -5,7 +5,9 @@ export function Kpi({ label, value, sub }: { label: string; value: ReactNode; su
   return (
     <div className="kpi">
       <div className="k-label">{label}</div>
-      <div className="k-value">{value}</div>
+      <div className={`k-value${typeof value === "string" && value.length > 10 ? " long" : ""}`}>
+        {value}
+      </div>
       {sub ? <div className="k-sub">{sub}</div> : null}
     </div>
   );

@@ -145,10 +145,14 @@ export class FinanceService {
         name: personName(a.person),
         area: a.person.area?.name ?? null,
         contributes,
+        attending: a.status === "CONFIRMED",
+        headcount: a.status === "CONFIRMED" ? 1 + a.companions : 0,
+        exemptReason: a.status === "CONFIRMED" && !a.contributes ? a.exemptReason : null,
         units: contributes ? 1 + (event.chargeCompanions ? a.companions : 0) : 0,
         paid: 0,
         advances: 0,
         reimbursed: 0,
+        donated: 0,
       });
     }
     // Quien tiene plata registrada pero no está en la lista igual aparece.
@@ -170,12 +174,14 @@ export class FinanceService {
           paid: 0,
           advances: 0,
           reimbursed: 0,
+          donated: 0,
         });
       }
     }
     for (const p of payments) {
       const row = map.get(p.personId)!;
       if (p.type === "QUOTA") row.paid += num(p._sum.amount);
+      else if (p.type === "DONATION") row.donated = (row.donated ?? 0) + num(p._sum.amount);
       else row.reimbursed += num(p._sum.amount);
     }
     for (const a of advances) {

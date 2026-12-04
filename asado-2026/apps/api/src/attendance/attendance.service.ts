@@ -42,6 +42,7 @@ export class AttendanceService {
       respondedAt: ymd(a.respondedAt),
       comment: a.comment,
       contributes: a.contributes,
+      exemptReason: a.exemptReason,
       attended: a.attended,
       tasks: a.person.assignments.map((x) => x.task.title),
     }));

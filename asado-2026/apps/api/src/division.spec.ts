@@ -159,3 +159,71 @@ describe("LoginThrottle", () => {
     expect(t.isLocked("k", 1000)).toBe(false);
   });
 });
+
+describe("liquidación asado 2026 (cuota fija, donación, adelantos, exceptuados)", () => {
+  // 25 aportantes a $16.000, 4 exceptuados (donante + hijo, Marta, Cinthya).
+  const others = Array.from({ length: 21 }, (_, i) => person({ personId: `o${i}` }));
+  const exempt = (id: string, extra: Partial<DivisionPersonInput> = {}) =>
+    person({ personId: id, contributes: false, attending: true, units: 0, ...extra });
+  const base = (reimbDebra: number) =>
+    computeDivision(
+      [
+        person({ personId: "debra", advances: 36070, reimbursed: reimbDebra }),
+        person({ personId: "emma", advances: 30000 }),
+        person({ personId: "pupi", advances: 9000 }),
+        person({ personId: "mireya", advances: 6000 }),
+        ...others,
+        exempt("donante", {
+          headcount: 2,
+          donated: 50000,
+          exemptReason: "Donó $50.000 (con su hijo)",
+        }),
+        exempt("marta", { exemptReason: "Donó los helados" }),
+        exempt("cinthya", { exemptReason: "Donó ensalada y se retiró" }),
+      ],
+      461343.5,
+      16000
+    );
+  const row = (r: ReturnType<typeof base>, id: string) => r.rows.find((x) => x.personId === id)!;
+
+  it("calcula lo que debe o recibe cada uno", () => {
+    const r = base(0);
+    expect(row(r, "debra").pendingReimbursement).toBe(20070);
+    expect(row(r, "emma").pendingReimbursement).toBe(14000);
+    expect(row(r, "pupi").debt).toBe(7000);
+    expect(row(r, "mireya").debt).toBe(10000);
+    expect(row(r, "o0").debt).toBe(16000);
+    expect(row(r, "marta").status).toBe("EXEMPT");
+    expect(row(r, "donante").status).toBe("EXEMPT");
+    expect(row(r, "debra").status).toBe("REIMB_PENDING");
+    expect(row(r, "pupi").status).toBe("PENDING_PAYMENT");
+  });
+
+  it("totales: cuotas 400.000, a cobrar 353.000, sin cubrir 11.343,50", () => {
+    const r = base(0);
+    expect(r.totals.quotaPerUnit).toBe(16000);
+    expect(r.totals.quotaSum).toBe(400000);
+    expect(r.totals.donations).toBe(50000);
+    expect(r.totals.advances).toBe(81070);
+    expect(r.totals.pendingDebt).toBe(353000);
+    expect(r.totals.pendingReimbursements).toBe(34070);
+    expect(r.totals.shortfall).toBe(11343.5);
+    expect(r.totals.exemptCount).toBe(3);
+    expect(r.totals.diners).toBe(29);
+    expect(r.totals.exemptPeople).toBe(4);
+    expect(r.totals.units).toBe(25);
+    expect(r.warnings.join(" ")).toContain("11.343,50");
+  });
+
+  it("con las dos transferencias a Debra (2.070 + 18.000) queda reintegro realizado", () => {
+    const r = base(2070 + 18000);
+    expect(row(r, "debra").pendingReimbursement).toBe(0);
+    expect(row(r, "debra").status).toBe("REIMB_DONE");
+    expect(r.totals.reimbursed).toBe(20070);
+    expect(r.totals.pendingReimbursements).toBe(14000);
+    expect(row(r, "emma").status).toBe("REIMB_PENDING");
+    // La cuota no se recalcula por la diferencia.
+    expect(r.totals.quotaPerUnit).toBe(16000);
+    expect(r.totals.shortfall).toBe(11343.5);
+  });
+});

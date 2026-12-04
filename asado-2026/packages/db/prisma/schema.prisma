@@ -118,6 +118,8 @@ model Attendance {
   comment     String?
   // Participa de la división del gasto (paga cuota).
   contributes Boolean          @default(true)
+  // Motivo por el que no paga cuota (donó, se retiró, invitado…).
+  exemptReason String?         @map("exempt_reason")
   // Asistencia efectiva, se carga después del evento (null = sin dato).
   attended    Boolean?
   createdAt   DateTime         @default(now()) @map("created_at")
@@ -228,6 +230,7 @@ model Expense {
 enum PaymentType {
   QUOTA // la persona paga (toda o parte de) su cuota
   REIMBURSEMENT // la organización le devuelve plata a la persona
+  DONATION // donación en dinero: entra a la caja, no cuenta como cuota de nadie
 }
 
 model Payment {

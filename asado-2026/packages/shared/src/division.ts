@@ -11,18 +11,28 @@
 //   reintegrado= plata que la organización ya le devolvió.
 //   cubierto   = pagado + adelanto − reintegrado
 //   saldo      = cubierto − cuota  (negativo = debe; positivo = hay que reintegrarle)
-//   caja       = recaudado − (gastos − adelantos) − reintegrados
-//   balance    = caja + deuda pendiente − reintegros pendientes  (≈ 0 si cierra)
+//   donación   = plata donada a la caja (Payment DONATION). No cubre cuota de nadie.
+//   caja       = recaudado + donaciones − (gastos − adelantos) − reintegrados
+//   balance    = caja + deuda pendiente − reintegros pendientes
+//              = cuotas + donaciones − gastos. Con cuota calculada da ≈ 0 (redondeo);
+//                con cuota fija, si es negativo es la diferencia sin cubrir, que NO
+//                se redistribuye automáticamente.
 
 export type DivisionPersonInput = {
   personId: string;
   name: string;
   area: string | null;
   contributes: boolean;
+  /** Confirmó asistencia (aunque no aporte). */
+  attending?: boolean;
+  /** Personas que representa la fila (1 + acompañantes), para contar comensales. */
+  headcount?: number;
+  exemptReason?: string | null;
   units: number; // 1 + acompañantes (o 1)
   paid: number; // pesos
   advances: number;
   reimbursed: number;
+  donated?: number;
 };
 
 export type PaymentState = "PAID" | "PARTIAL" | "UNPAID" | "NO_QUOTA";
@@ -33,21 +43,37 @@ export const paymentStateLabels: Record<PaymentState, string> = {
   NO_QUOTA: "Sin cuota",
 };
 
+/** Estado individual del comensal (lo que se muestra en la liquidación). */
+export type ParticipantStatus =
+  "PENDING_PAYMENT" | "PAID" | "EXEMPT" | "REIMB_PENDING" | "REIMB_DONE" | "NOT_ATTENDING";
+export const participantStatusLabels: Record<ParticipantStatus, string> = {
+  PENDING_PAYMENT: "Pendiente de pago",
+  PAID: "Pagado",
+  EXEMPT: "Exceptuado",
+  REIMB_PENDING: "Reintegro pendiente",
+  REIMB_DONE: "Reintegro realizado",
+  NOT_ATTENDING: "No participa",
+};
+
 export type DivisionRow = {
   personId: string;
   name: string;
   area: string | null;
   contributes: boolean;
+  exemptReason: string | null;
+  headcount: number;
   units: number;
   quota: number;
   paid: number;
   advances: number;
   reimbursed: number;
+  donated: number;
   covered: number;
   balance: number;
   debt: number;
   pendingReimbursement: number;
   state: PaymentState;
+  status: ParticipantStatus;
 };
 
 export type DivisionTotals = {
@@ -61,10 +87,18 @@ export type DivisionTotals = {
   collected: number;
   advances: number;
   reimbursed: number;
+  donations: number;
   pendingDebt: number;
   pendingReimbursements: number;
   cash: number;
   balance: number;
+  /** Diferencia sin cubrir (gastos − donaciones − cuotas). Negativa = sobrante. */
+  shortfall: number;
+  exemptCount: number;
+  /** Comensales (personas que asisten, con acompañantes). */
+  diners: number;
+  /** Comensales que pagan cuota (unidades) y exceptuados (con acompañantes). */
+  exemptPeople: number;
   collectedPct: number | null;
   paidCount: number;
   partialCount: number;
@@ -109,21 +143,34 @@ export function computeDivision(
     else if (bal >= -TOLERANCE) state = "PAID";
     else if (covered > 0) state = "PARTIAL";
     else state = "UNPAID";
+    const debt = bal < -TOLERANCE ? -bal : 0;
+    const pendReimb = bal > TOLERANCE ? bal : 0;
+    const attending = x.attending ?? x.contributes;
+    let status: ParticipantStatus;
+    if (debt > 0) status = "PENDING_PAYMENT";
+    else if (pendReimb > 0) status = "REIMB_PENDING";
+    else if (!x.contributes) status = attending ? "EXEMPT" : "NOT_ATTENDING";
+    else if (reimb > 0) status = "REIMB_DONE";
+    else status = "PAID";
     return {
       personId: x.personId,
       name: x.name,
       area: x.area,
       contributes: x.contributes,
+      exemptReason: x.exemptReason ?? null,
+      headcount: (x.attending ?? x.contributes) ? (x.headcount ?? Math.max(1, x.units)) : 0,
       units: x.units,
       quota: p(quota),
       paid: p(paid),
       advances: p(adv),
       reimbursed: p(reimb),
+      donated: x.donated ?? 0,
       covered: p(covered),
       balance: p(bal),
-      debt: bal < -TOLERANCE ? p(-bal) : 0,
-      pendingReimbursement: bal > TOLERANCE ? p(bal) : 0,
+      debt: p(debt),
+      pendingReimbursement: p(pendReimb),
       state,
+      status,
     };
   });
 
@@ -131,6 +178,7 @@ export function computeDivision(
   const collected = sum((r) => r.paid);
   const advances = sum((r) => r.advances);
   const reimbursed = sum((r) => r.reimbursed);
+  const donations = sum((r) => r.donated);
   const debt = sum((r) => r.debt);
   const pendReimb = sum((r) => r.pendingReimbursement);
   const quotaSum = sum((r) => r.quota);
@@ -138,14 +186,19 @@ export function computeDivision(
     (s, r) => (r.quota > 0 ? s + Math.max(0, Math.min(c(r.covered), c(r.quota))) : s),
     0
   );
-  const cash = collected - (expensesC - advances) - reimbursed;
+  const cash = collected + donations - (expensesC - advances) - reimbursed;
   const balance = cash + debt - pendReimb;
 
   const warnings: string[] = [];
-  if (quotaSource === "fixed" && Math.abs(quotaSum - expensesC) > 100 * Math.max(1, rows.length)) {
-    warnings.push(
-      `La suma de cuotas (${p(quotaSum)}) difiere del total de gastos (${p(expensesC)}): revisar la cuota fija.`
-    );
+  if (quotaSource === "fixed" && expensesC > 0) {
+    const money = (cents: number) =>
+      `$${p(Math.abs(cents)).toLocaleString("es-AR", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+    if (-balance > 100)
+      warnings.push(
+        `Con la cuota fija queda una diferencia sin cubrir de ${money(balance)} (gastos − donaciones − cuotas). No se redistribuye automáticamente: decidir cómo cubrirla.`
+      );
+    else if (balance > 100)
+      warnings.push(`Con la cuota fija sobran ${money(balance)} respecto de los gastos.`);
   }
   if (contributorUnits === 0 && expensesC > 0) {
     warnings.push("Hay gastos pero nadie marcado como aportante: no se puede calcular la cuota.");
@@ -164,10 +217,15 @@ export function computeDivision(
       collected: p(collected),
       advances: p(advances),
       reimbursed: p(reimbursed),
+      donations: p(donations),
       pendingDebt: p(debt),
       pendingReimbursements: p(pendReimb),
       cash: p(cash),
       balance: p(balance),
+      shortfall: p(-balance),
+      exemptCount: rows.filter((r) => r.status === "EXEMPT").length,
+      diners: rows.reduce((s, r) => s + r.headcount, 0),
+      exemptPeople: rows.filter((r) => !r.contributes).reduce((s, r) => s + r.headcount, 0),
       collectedPct: quotaSum > 0 ? Math.round((coveredUseful / quotaSum) * 1000) / 10 : null,
       paidCount: rows.filter((r) => r.state === "PAID").length,
       partialCount: rows.filter((r) => r.state === "PARTIAL").length,

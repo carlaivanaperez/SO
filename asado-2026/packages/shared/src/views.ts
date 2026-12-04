@@ -67,6 +67,7 @@ export type AttendanceDTO = {
   respondedAt: string | null;
   comment: string | null;
   contributes: boolean;
+  exemptReason: string | null;
   attended: boolean | null;
   tasks: string[];
 };

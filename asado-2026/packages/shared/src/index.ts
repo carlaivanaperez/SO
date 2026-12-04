@@ -4,3 +4,4 @@ export * from "./event";
 export * from "./division";
 export * from "./calculator";
 export * from "./views";
+export * from "./plan";

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import {
   expenseCategories,
   fmtMoney,
@@ -143,6 +144,9 @@ export default function MoneyPage() {
           </p>
         </div>
         <div className="row no-print">
+          <Link className="btn" href="/panel/gastos/importar">
+            Importar liquidación
+          </Link>
           <button className="btn" onClick={() => setPayModal({})}>
             + Pago / reintegro / donación
           </button>
@@ -177,7 +181,9 @@ export default function MoneyPage() {
               label="Aportes recibidos"
               value={fmtMoney(t.collected)}
               sub={
-                t.collectedPct !== null ? `${t.collectedPct}% de las cuotas cubierto (con adelantos)` : undefined
+                t.collectedPct !== null
+                  ? `${t.collectedPct}% de las cuotas cubierto (con adelantos)`
+                  : undefined
               }
             />
             <Kpi

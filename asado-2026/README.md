@@ -79,7 +79,8 @@ hora de llegada, notas, personas base).
 
 ### Cargar una liquidación sin duplicar
 
-`tools/apply_plan.mjs` aplica un plan JSON (asistencia y excepciones, cuota fija,
+En el panel: **Gastos y división → Importar liquidación** (vista previa y después
+confirmar). Desde la terminal, `tools/apply_plan.mjs` aplica el mismo plan JSON (asistencia y excepciones, cuota fija,
 gastos con adelantos, pagos, reintegros y donaciones) contra la API. Es
 idempotente y valida todos los nombres antes de escribir. Formato en
 `tools/plan.example.json`; el plan real tiene datos personales y va fuera del repo.

@@ -3,6 +3,7 @@ import {
   computeDivision,
   scaleItems,
   guideCheck,
+  applyPlan,
   type DivisionPersonInput,
 } from "@asado/shared";
 import { LoginThrottle } from "./auth/throttle";
@@ -225,5 +226,89 @@ describe("liquidación asado 2026 (cuota fija, donación, adelantos, exceptuados
     // La cuota no se recalcula por la diferencia.
     expect(r.totals.quotaPerUnit).toBe(16000);
     expect(r.totals.shortfall).toBe(11343.5);
+  });
+});
+
+describe("applyPlan (importar liquidación)", () => {
+  const mk = () => {
+    const db = {
+      event: { id: "ev", quotaOverride: null as number | null, chargeCompanions: true },
+      people: [
+        { id: "p1", firstName: "Debra", lastName: "Branchi" },
+        { id: "p2", firstName: "Emmanuel Agustin", lastName: "Martinez" },
+        { id: "p3", firstName: "Emmanuel Jose", lastName: "Garcia" },
+      ],
+      attendance: [{ id: "a1", personId: "p1", status: "CONFIRMED", contributes: true }],
+      expenses: [] as Array<Record<string, unknown>>,
+      payments: [] as Array<Record<string, unknown>>,
+    };
+    const client = {
+      currentEvent: async () => db.event,
+      updateEvent: async (_: string, d: object) => Object.assign(db.event, d),
+      people: async () => db.people,
+      attendance: async () => db.attendance,
+      createAttendance: async (_: string, d: object) =>
+        db.attendance.push({ id: "n", ...d } as never),
+      updateAttendance: async (id: string, d: object) =>
+        Object.assign(
+          db.attendance.find((a) => a.id === id)!,
+          d
+        ),
+      expenses: async () => db.expenses,
+      createExpense: async (_: string, d: object) => db.expenses.push(d as never),
+      payments: async () => db.payments,
+      createPayment: async (_: string, d: object) => db.payments.push(d as never),
+    };
+    return { db, client: client as never };
+  };
+  const plan = {
+    event: { quotaOverride: 16000 },
+    attendance: [{ person: "Debra Branchi", status: "CONFIRMED" }],
+    expenses: [
+      {
+        date: "2026-12-03",
+        category: "Carne",
+        description: "Asado",
+        amount: 36070,
+        paidBy: "Debra",
+      },
+    ],
+    payments: [
+      { person: "Debra", type: "REIMBURSEMENT", amount: 2070, date: "2026-12-04", notes: "1ª" },
+      { person: "Debra", type: "REIMBURSEMENT", amount: 18000, date: "2026-12-04", notes: "2ª" },
+    ],
+  };
+
+  it("carga una vez y al repetir no duplica", async () => {
+    const { db, client } = mk();
+    const first = await applyPlan(client, plan, { dryRun: false });
+    expect(first.ok).toBe(true);
+    expect(db.expenses).toHaveLength(1);
+    expect(db.payments).toHaveLength(2);
+    expect(db.event.quotaOverride).toBe(16000);
+    const again = await applyPlan(client, plan, { dryRun: false });
+    expect(again.steps).toHaveLength(0);
+    expect(db.expenses).toHaveLength(1);
+    expect(db.payments).toHaveLength(2);
+  });
+
+  it("si un nombre es ambiguo no escribe nada", async () => {
+    const { db, client } = mk();
+    const r = await applyPlan(
+      client,
+      { ...plan, payments: [{ person: "Emmanuel", amount: 1, date: "2026-12-04" }] },
+      { dryRun: false }
+    );
+    expect(r.ok).toBe(false);
+    expect(r.errors[0]).toContain("ambiguo");
+    expect(db.expenses).toHaveLength(0);
+    expect(db.event.quotaOverride).toBeNull();
+  });
+
+  it("la simulación no escribe", async () => {
+    const { db, client } = mk();
+    const r = await applyPlan(client, plan, { dryRun: true });
+    expect(r.steps.length).toBeGreaterThan(0);
+    expect(db.expenses).toHaveLength(0);
   });
 });

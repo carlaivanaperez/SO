@@ -342,6 +342,6 @@ describe("gastos que absorbe la organización (sobras)", () => {
     expect(r.totals.quotaPerUnit).toBe(16000);
     expect(r.rows.find((x) => x.personId === "debra")!.status).toBe("REIMB_DONE");
     expect(r.rows.find((x) => x.personId === "emma")!.status).toBe("REIMB_DONE");
-    expect(r.warnings.join(" ")).toContain("Neto que pone la organización: $11.343,50");
+    expect(r.warnings.join(" ")).toContain("en total pone $11.343,50");
   });
 });

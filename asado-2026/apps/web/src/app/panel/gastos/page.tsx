@@ -207,15 +207,19 @@ export default function MoneyPage() {
             />
             <Kpi label="Reintegros realizados" value={fmtMoney(t.reimbursed)} />
             <Kpi label="Reintegros pendientes" value={fmtMoney(t.pendingReimbursements)} />
-            <Kpi
-              label={t.shortfall >= 0 ? "Saldo final sin cubrir" : "Saldo final a favor"}
-              value={fmtMoney(Math.abs(t.shortfall), 2)}
-              sub={
-                t.absorbed > 0
-                  ? "gastos a dividir − donaciones − cuotas"
-                  : "gastos − donaciones − cuotas"
-              }
-            />
+            {t.absorbed > 0 ? (
+              <Kpi
+                label={t.absorbed + t.shortfall > 0 ? "Pone la organización" : "Sobrante final"}
+                value={fmtMoney(Math.abs(t.absorbed + t.shortfall), 2)}
+                sub={`absorbió ${fmtMoney(t.absorbed, 2)} ${t.shortfall <= 0 ? "−" : "+"} ${fmtMoney(Math.abs(t.shortfall), 2)} ${t.shortfall <= 0 ? "que sobra de las cuotas" : "sin cubrir"}`}
+              />
+            ) : (
+              <Kpi
+                label={t.shortfall >= 0 ? "Saldo final sin cubrir" : "Saldo final a favor"}
+                value={fmtMoney(Math.abs(t.shortfall), 2)}
+                sub="gastos − donaciones − cuotas"
+              />
+            )}
           </div>
         </>
       )}

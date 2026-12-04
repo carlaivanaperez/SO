@@ -211,7 +211,7 @@ export function computeDivision(
     else if (shortfall < -100)
       warnings.push(
         absorbed > 0
-          ? `Cuotas y donaciones cubren lo que se divide y sobran ${money(shortfall)}, que compensan parte de los ${money(absorbed)} que absorbió la organización. Neto que pone la organización: ${money(Math.max(0, absorbed + shortfall))}.`
+          ? `La organización absorbió ${money(absorbed)} (sobras). Lo que sobra de cuotas y donación (${money(shortfall)}) le devuelve una parte: en total pone ${money(Math.max(0, absorbed + shortfall))}.`
           : `Con la cuota fija sobran ${money(shortfall)} respecto de los gastos.`
       );
   }

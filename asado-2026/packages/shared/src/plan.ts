@@ -47,6 +47,10 @@ export const planSchema = z.object({
       })
     )
     .default([]),
+  /** Gastos cargados por error que hay que borrar (por descripción y monto). */
+  removeExpenses: z
+    .array(z.object({ description: z.string().min(1), amount: z.number().positive() }))
+    .default([]),
   payments: z
     .array(
       z.object({
@@ -75,9 +79,13 @@ export type PlanClient = {
   updateExpense(id: string, data: never): Promise<unknown>;
   payments(ev: string): Promise<PaymentDTO[]>;
   createPayment(ev: string, data: never): Promise<unknown>;
+  deleteExpense(id: string): Promise<unknown>;
 };
 
-export type PlanStep = { kind: "event" | "attendance" | "expense" | "payment"; text: string };
+export type PlanStep = {
+  kind: "event" | "attendance" | "expense" | "payment" | "remove";
+  text: string;
+};
 export type PlanResult = {
   ok: boolean;
   errors: string[];
@@ -237,6 +245,21 @@ export async function applyPlan(
     });
     if (!dryRun)
       await client.createExpense(event.id, { ...body, paidById: payer?.id ?? null } as never);
+  }
+
+  // 4b. Gastos a borrar (cargados por error en una versión anterior del plan)
+  for (const r of plan.removeExpenses) {
+    const victims = expenses.filter(
+      (x) => norm(x.description) === norm(r.description) && sameMoney(x.amount, r.amount)
+    );
+    if (!victims.length) {
+      unchanged++;
+      continue;
+    }
+    for (const v of victims) {
+      steps.push({ kind: "remove", text: `Borrar gasto ${v.description}: ${money(v.amount)}` });
+      if (!dryRun) await client.deleteExpense(v.id);
+    }
   }
 
   // 5. Pagos, reintegros y donaciones

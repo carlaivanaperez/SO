@@ -85,7 +85,8 @@ hora de llegada, notas, personas base).
 En el panel: **Gastos y división → Importar liquidación** (vista previa y después
 confirmar). Desde la terminal, `tools/apply_plan.mjs` aplica el mismo plan JSON (asistencia y excepciones, cuota fija,
 gastos con adelantos, pagos, reintegros y donaciones) contra la API. Es
-idempotente y valida todos los nombres antes de escribir. Formato en
+idempotente y valida todos los nombres antes de escribir. `removeExpenses`
+(descripción + monto) borra gastos cargados por error en una versión anterior. Formato en
 `tools/plan.example.json`; el plan real tiene datos personales y va fuera del repo.
 
 ```bash
@@ -115,7 +116,7 @@ Se publica desde la rama `claude/asado-dashboard-2026-nq5t8v` del repo `SO`
 - **Neon:** las mismas cadenas que FerreStock, con `schema=asado` (tablas
   separadas).
 - **Render:** New → Blueprint con este repo (`render.yaml`, `rootDir:
-  asado-2026`). Cargar `DATABASE_URL`, `DIRECT_URL`, `SEED_ADMIN_EMAIL`,
+asado-2026`). Cargar `DATABASE_URL`, `DIRECT_URL`, `SEED_ADMIN_EMAIL`,
   `SEED_ADMIN_PASSWORD` y `WEB_ORIGIN`. Al arrancar aplica migraciones y corre
   el seed (crea admin y evento si faltan).
 - **Vercel:** proyecto `asado-2026` (https://asado-2026.vercel.app). Root

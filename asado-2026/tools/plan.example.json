@@ -1,5 +1,7 @@
 {
-  "event": { "quotaOverride": 16000 },
+  "event": {
+    "quotaOverride": 16000
+  },
   "attendance": [
     {
       "person": "Nombre Apellido",
@@ -14,7 +16,10 @@
       "contributes": false,
       "exemptReason": "Donó los helados"
     },
-    { "person": "Alguien Mas", "status": "CONFIRMED" }
+    {
+      "person": "Alguien Mas",
+      "status": "CONFIRMED"
+    }
   ],
   "expenses": [
     {
@@ -56,6 +61,12 @@
       "date": "2026-12-04",
       "method": "Transferencia",
       "notes": "Cuota"
+    }
+  ],
+  "removeExpenses": [
+    {
+      "description": "Gasto cargado por error",
+      "amount": 1000
     }
   ]
 }

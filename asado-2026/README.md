@@ -71,7 +71,10 @@ hora de llegada, notas, personas base).
   la cuota de nadie. Quien dona y no paga cuota se marca como **exceptuado**
   (asistencia → "no aporta" + motivo).
 - **Caja** = recaudado + donaciones − (gastos − adelantos) − reintegrados.
-- **Saldo final** = gastos − donaciones − cuotas. Con cuota calculada da ≈ 0
+- **Parte que se divide.** Un gasto puede repartirse solo en parte (`sharedAmount`):
+  el resto lo absorbe la organización (p. ej. sobras que se llevó). El adelanto de
+  quien lo pagó no cambia.
+- **Saldo final** = gastos a dividir − donaciones − cuotas. Con cuota calculada da ≈ 0
   (redondeo). Con **cuota fija** puede quedar una diferencia sin cubrir: se
   muestra y se avisa, pero **no** se recalcula la cuota ni se reparte sola.
 - **Estado de cada comensal:** pendiente de pago, pagado, exceptuado, reintegro

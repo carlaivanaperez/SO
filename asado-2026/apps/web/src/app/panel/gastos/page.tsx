@@ -83,6 +83,13 @@ export default function MoneyPage() {
     { name: "vendor", label: "Proveedor" },
     { name: "amount", label: "Monto ($)", type: "number", step: "0.01", required: true },
     {
+      name: "sharedAmount",
+      label: "Parte que se divide ($)",
+      type: "number",
+      step: "0.01",
+      help: "Vacío = todo. El resto lo absorbe la organización (p. ej. sobras que se llevó).",
+    },
+    {
       name: "method",
       label: "Medio de pago",
       type: "select",
@@ -171,6 +178,13 @@ export default function MoneyPage() {
               value={fmtMoney(t.expenses, 2)}
               sub={`adelantos incluidos: ${fmtMoney(t.advances)}`}
             />
+            {t.absorbed > 0 && (
+              <Kpi
+                label="Gastos a dividir"
+                value={fmtMoney(t.sharedExpenses, 2)}
+                sub={`la organización absorbe ${fmtMoney(t.absorbed, 2)}`}
+              />
+            )}
             <Kpi label="Donaciones" value={fmtMoney(t.donations)} />
             <Kpi
               label="Aportes previstos"
@@ -196,7 +210,11 @@ export default function MoneyPage() {
             <Kpi
               label={t.shortfall >= 0 ? "Saldo final sin cubrir" : "Saldo final a favor"}
               value={fmtMoney(Math.abs(t.shortfall), 2)}
-              sub="gastos − donaciones − cuotas"
+              sub={
+                t.absorbed > 0
+                  ? "gastos a dividir − donaciones − cuotas"
+                  : "gastos − donaciones − cuotas"
+              }
             />
           </div>
         </>
@@ -378,7 +396,12 @@ export default function MoneyPage() {
                           .join(" · ")}
                       </div>
                     </td>
-                    <td className="num">{fmtMoney(e.amount)}</td>
+                    <td className="num">
+                      {fmtMoney(e.amount, 2)}
+                      {e.sharedAmount !== null && e.sharedAmount !== e.amount && (
+                        <div className="small muted">se divide {fmtMoney(e.sharedAmount, 2)}</div>
+                      )}
+                    </td>
                     <td className="actions">
                       <button className="btn btn-sm" onClick={() => setExpModal({ row: e })}>
                         Editar

@@ -55,6 +55,7 @@ const client = {
   updateAttendance: (id, d) => call("PATCH", `/attendance/${id}`, d),
   expenses: (ev) => call("GET", `/events/${ev}/expenses`),
   createExpense: (ev, d) => call("POST", `/events/${ev}/expenses`, d),
+  updateExpense: (id, d) => call("PATCH", `/expenses/${id}`, d),
   payments: (ev) => call("GET", `/events/${ev}/payments`),
   createPayment: (ev, d) => call("POST", `/events/${ev}/payments`, d),
 };

@@ -40,6 +40,7 @@ export const planSchema = z.object({
         category: z.string().min(1).max(60),
         description: z.string().min(1).max(200),
         amount: z.number().positive(),
+        sharedAmount: z.number().min(0).nullable().optional(),
         vendor: z.string().max(120).nullable().optional(),
         method: z.string().max(40).nullable().optional(),
         paidBy: z.string().nullable().optional(),
@@ -71,6 +72,7 @@ export type PlanClient = {
   updateAttendance(id: string, data: never): Promise<unknown>;
   expenses(ev: string): Promise<ExpenseDTO[]>;
   createExpense(ev: string, data: never): Promise<unknown>;
+  updateExpense(id: string, data: never): Promise<unknown>;
   payments(ev: string): Promise<PaymentDTO[]>;
   createPayment(ev: string, data: never): Promise<unknown>;
 };
@@ -211,12 +213,20 @@ export async function applyPlan(
   // 4. Gastos
   const expenses = await client.expenses(event.id);
   for (const e of plan.expenses) {
-    if (
-      expenses.some(
-        (x) => norm(x.description) === norm(e.description) && sameMoney(x.amount, e.amount)
-      )
-    ) {
-      unchanged++;
+    const existing = expenses.find(
+      (x) => norm(x.description) === norm(e.description) && sameMoney(x.amount, e.amount)
+    );
+    if (existing) {
+      const want = e.sharedAmount === undefined ? existing.sharedAmount : e.sharedAmount;
+      if ((want ?? null) === (existing.sharedAmount ?? null)) {
+        unchanged++;
+        continue;
+      }
+      steps.push({
+        kind: "expense",
+        text: `Gasto ${e.description}: se divide ${want === null ? "todo" : money(want)} de ${money(e.amount)}`,
+      });
+      if (!dryRun) await client.updateExpense(existing.id, { sharedAmount: want } as never);
       continue;
     }
     const { paidBy, ...body } = e;

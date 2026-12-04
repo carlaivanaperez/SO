@@ -216,6 +216,9 @@ model Expense {
   description String
   vendor      String?
   amount      Decimal  @db.Decimal(12, 2)
+  // Parte del gasto que se divide entre todos (null = todo). El resto lo absorbe
+  // la organización (p. ej. sobras que se llevó). No cambia el adelanto de quien pagó.
+  sharedAmount Decimal? @map("shared_amount") @db.Decimal(12, 2)
   method      String? // Efectivo, Transferencia, Débito…
   paidById    String?  @map("paid_by_id")
   paidBy      Person?  @relation("ExpensePaidBy", fields: [paidById], references: [id], onDelete: SetNull)

@@ -108,6 +108,8 @@ export type ExpenseDTO = {
   description: string;
   vendor: string | null;
   amount: number;
+  /** Parte que se divide entre todos (null = todo el monto). */
+  sharedAmount: number | null;
   method: string | null;
   paidById: string | null;
   paidBy: string | null;

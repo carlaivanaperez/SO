@@ -312,3 +312,36 @@ describe("applyPlan (importar liquidación)", () => {
     expect(db.expenses).toHaveLength(0);
   });
 });
+
+describe("gastos que absorbe la organización (sobras)", () => {
+  it("se divide solo una parte; los reintegros individuales no cambian", () => {
+    const others = Array.from({ length: 21 }, (_, i) => person({ personId: `o${i}` }));
+    const r = computeDivision(
+      [
+        person({ personId: "debra", advances: 36070, reimbursed: 20070 }),
+        person({ personId: "emma", advances: 30000, reimbursed: 14000 }),
+        person({ personId: "pupi", advances: 9000, paid: 7000 }),
+        person({ personId: "mireya", advances: 6000, paid: 10000 }),
+        ...others,
+        person({
+          personId: "donante",
+          contributes: false,
+          attending: true,
+          units: 0,
+          donated: 50000,
+        }),
+      ],
+      461343.5,
+      16000,
+      // Debra 15.000 de 36.070, Mireya 3.000 de 6.000, Emma 20.000 de 30.000
+      461343.5 - 21070 - 3000 - 10000
+    );
+    expect(r.totals.sharedExpenses).toBe(427273.5);
+    expect(r.totals.absorbed).toBe(34070);
+    expect(r.totals.shortfall).toBe(-22726.5);
+    expect(r.totals.quotaPerUnit).toBe(16000);
+    expect(r.rows.find((x) => x.personId === "debra")!.status).toBe("REIMB_DONE");
+    expect(r.rows.find((x) => x.personId === "emma")!.status).toBe("REIMB_DONE");
+    expect(r.warnings.join(" ")).toContain("Neto que pone la organización: $11.343,50");
+  });
+});

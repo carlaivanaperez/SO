@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import {
   closingState,
   computeDivision,
@@ -42,6 +42,7 @@ export class FinanceService {
       description: e.description,
       vendor: e.vendor,
       amount: num(e.amount),
+      sharedAmount: e.sharedAmount === null ? null : num(e.sharedAmount),
       method: e.method,
       paidById: e.paidById,
       paidBy: e.paidBy ? personName(e.paidBy) : null,
@@ -50,6 +51,7 @@ export class FinanceService {
 
   async createExpense(eventId: string, dto: ExpenseInput, actor: string) {
     await this.events.get(eventId);
+    checkShared(dto.amount, dto.sharedAmount);
     const e = await this.prisma.expense.create({
       data: { ...dto, eventId, date: toDate(dto.date), createdById: actor },
     });
@@ -58,7 +60,15 @@ export class FinanceService {
   }
 
   async updateExpense(id: string, dto: UpdateExpenseInput, actor: string) {
-    found(await this.prisma.expense.findUnique({ where: { id } }), "Gasto");
+    const cur = found(await this.prisma.expense.findUnique({ where: { id } }), "Gasto");
+    checkShared(
+      dto.amount ?? num(cur.amount),
+      dto.sharedAmount !== undefined
+        ? dto.sharedAmount
+        : cur.sharedAmount === null
+          ? null
+          : num(cur.sharedAmount)
+    );
     const e = await this.prisma.expense.update({
       where: { id },
       data: { ...dto, date: dto.date ? toDate(dto.date) : undefined },
@@ -117,9 +127,18 @@ export class FinanceService {
     return num(agg._sum.amount);
   }
 
+  /** Parte de los gastos que se divide entre todos (sharedAmount o el monto entero). */
+  async sharedExpenses(eventId: string): Promise<number> {
+    const rows = await this.prisma.expense.findMany({
+      where: { eventId },
+      select: { amount: true, sharedAmount: true },
+    });
+    return rows.reduce((s, e) => s + num(e.sharedAmount ?? e.amount), 0);
+  }
+
   async division(eventId: string): Promise<DivisionResult> {
     const event = await this.events.get(eventId);
-    const [attendances, payments, advances, total] = await Promise.all([
+    const [attendances, payments, advances, total, shared] = await Promise.all([
       this.prisma.attendance.findMany({
         where: { eventId },
         include: { person: { include: { area: { select: { name: true } } } } },
@@ -135,6 +154,7 @@ export class FinanceService {
         _sum: { amount: true },
       }),
       this.totalExpenses(eventId),
+      this.sharedExpenses(eventId),
     ]);
 
     const map = new Map<string, DivisionPersonInput>();
@@ -189,7 +209,7 @@ export class FinanceService {
     }
 
     const people = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
-    return computeDivision(people, total, numOrNull(event.quotaOverride));
+    return computeDivision(people, total, numOrNull(event.quotaOverride), shared);
   }
 
   // ── Cierre ──
@@ -239,4 +259,9 @@ export class FinanceService {
       observations: obs,
     };
   }
+}
+
+function checkShared(amount: number, shared: number | null | undefined) {
+  if (shared !== null && shared !== undefined && (shared < 0 || shared > amount))
+    throw new BadRequestException("La parte que se divide no puede superar el monto del gasto");
 }

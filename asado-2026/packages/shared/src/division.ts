@@ -13,6 +13,9 @@
 //   saldo      = cubierto − cuota  (negativo = debe; positivo = hay que reintegrarle)
 //   donación   = plata donada a la caja (Payment DONATION). No cubre cuota de nadie.
 //   caja       = recaudado + donaciones − (gastos − adelantos) − reintegrados
+//   a dividir  = parte de los gastos que se reparte (Expense.sharedAmount o el total);
+//                la diferencia con los gastos reales la absorbe la organización.
+//   saldo final= gastos a dividir − donaciones − cuotas (positivo = falta cubrir)
 //   balance    = caja + deuda pendiente − reintegros pendientes
 //              = cuotas + donaciones − gastos. Con cuota calculada da ≈ 0 (redondeo);
 //                con cuota fija, si es negativo es la diferencia sin cubrir, que NO
@@ -84,6 +87,10 @@ export type DivisionTotals = {
   quotaSource: "fixed" | "computed";
   quotaSum: number;
   expenses: number;
+  /** Gastos que se reparten entre todos (≤ gastos). */
+  sharedExpenses: number;
+  /** Gastos reales que absorbe la organización (gastos − a dividir). */
+  absorbed: number;
   collected: number;
   advances: number;
   reimbursed: number;
@@ -92,7 +99,7 @@ export type DivisionTotals = {
   pendingReimbursements: number;
   cash: number;
   balance: number;
-  /** Diferencia sin cubrir (gastos − donaciones − cuotas). Negativa = sobrante. */
+  /** Diferencia sin cubrir (gastos a dividir − donaciones − cuotas). Negativa = sobrante. */
   shortfall: number;
   exemptCount: number;
   /** Comensales (personas que asisten, con acompañantes). */
@@ -115,9 +122,11 @@ const TOLERANCE = 100;
 export function computeDivision(
   people: DivisionPersonInput[],
   totalExpenses: number,
-  quotaOverride: number | null
+  quotaOverride: number | null,
+  sharedExpenses: number = totalExpenses
 ): DivisionResult {
   const expensesC = c(totalExpenses);
+  const sharedC = c(sharedExpenses);
   const contributorUnits = people.filter((x) => x.contributes).reduce((s, x) => s + x.units, 0);
 
   let quotaC: number | null;
@@ -128,7 +137,7 @@ export function computeDivision(
   } else {
     quotaSource = "computed";
     // Redondeo hacia arriba al peso: que la caja nunca quede corta.
-    quotaC = contributorUnits > 0 ? Math.ceil(expensesC / contributorUnits / 100) * 100 : null;
+    quotaC = contributorUnits > 0 ? Math.ceil(sharedC / contributorUnits / 100) * 100 : null;
   }
 
   const rows: DivisionRow[] = people.map((x) => {
@@ -188,17 +197,23 @@ export function computeDivision(
   );
   const cash = collected + donations - (expensesC - advances) - reimbursed;
   const balance = cash + debt - pendReimb;
+  const shortfall = sharedC - donations - quotaSum;
+  const absorbed = expensesC - sharedC;
 
   const warnings: string[] = [];
   if (quotaSource === "fixed" && expensesC > 0) {
     const money = (cents: number) =>
       `$${p(Math.abs(cents)).toLocaleString("es-AR", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
-    if (-balance > 100)
+    if (shortfall > 100)
       warnings.push(
-        `Con la cuota fija queda una diferencia sin cubrir de ${money(balance)} (gastos − donaciones − cuotas). No se redistribuye automáticamente: decidir cómo cubrirla.`
+        `Con la cuota fija queda una diferencia sin cubrir de ${money(shortfall)} (gastos a dividir − donaciones − cuotas). No se redistribuye automáticamente: decidir cómo cubrirla.`
       );
-    else if (balance > 100)
-      warnings.push(`Con la cuota fija sobran ${money(balance)} respecto de los gastos.`);
+    else if (shortfall < -100)
+      warnings.push(
+        absorbed > 0
+          ? `Cuotas y donaciones cubren lo que se divide y sobran ${money(shortfall)}, que compensan parte de los ${money(absorbed)} que absorbió la organización. Neto que pone la organización: ${money(Math.max(0, absorbed + shortfall))}.`
+          : `Con la cuota fija sobran ${money(shortfall)} respecto de los gastos.`
+      );
   }
   if (contributorUnits === 0 && expensesC > 0) {
     warnings.push("Hay gastos pero nadie marcado como aportante: no se puede calcular la cuota.");
@@ -214,6 +229,8 @@ export function computeDivision(
       quotaSource,
       quotaSum: p(quotaSum),
       expenses: p(expensesC),
+      sharedExpenses: p(sharedC),
+      absorbed: p(absorbed),
       collected: p(collected),
       advances: p(advances),
       reimbursed: p(reimbursed),
@@ -222,7 +239,7 @@ export function computeDivision(
       pendingReimbursements: p(pendReimb),
       cash: p(cash),
       balance: p(balance),
-      shortfall: p(-balance),
+      shortfall: p(shortfall),
       exemptCount: rows.filter((r) => r.status === "EXEMPT").length,
       diners: rows.reduce((s, r) => s + r.headcount, 0),
       exemptPeople: rows.filter((r) => !r.contributes).reduce((s, r) => s + r.headcount, 0),
@@ -238,7 +255,6 @@ export function computeDivision(
 /** Estado del cierre a partir de la división. */
 export function closingState(t: DivisionTotals | null): "OPEN" | "CLOSED" | "NO_DATA" {
   if (!t || t.expenses === 0) return "NO_DATA";
-  if (Math.abs(t.balance) <= 1 && t.pendingDebt === 0 && t.pendingReimbursements === 0)
-    return "CLOSED";
+  if (t.shortfall <= 1 && t.pendingDebt === 0 && t.pendingReimbursements === 0) return "CLOSED";
   return "OPEN";
 }

@@ -24,7 +24,8 @@ Zod/tipos compartidos (`packages/shared`). Ver README para comandos y deploy.
   `apps/api/src/division.spec.ts`. Pagos: `QUOTA`, `REIMBURSEMENT` y `DONATION`
   (entra a caja, no cubre cuota). Exceptuados: `Attendance.contributes=false` +
   `exemptReason`. Con cuota fija **nunca** recalcular ni repartir la diferencia
-  sin que lo pida el usuario: solo mostrarla (`totals.shortfall`).
+  sin que lo pida el usuario: solo mostrarla (`totals.shortfall`). `Expense.sharedAmount`
+  = parte que se divide (null = todo); la diferencia es `totals.absorbed`.
 - **Permisos:** `@Authed()` = cualquier usuario logueado. `@Editor()` =
   ADMIN/ORGANIZER. Montos individuales (gastos, pagos, división, cierre) **solo**
   con `@Editor()`. `/summary` es agregado y lo ve Consulta.

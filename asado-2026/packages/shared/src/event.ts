@@ -84,7 +84,13 @@ export type UpdateAttendanceInput = z.infer<typeof updateAttendanceSchema>;
 
 export const dietOptions = [
   "Sin preferencia",
-  "Común", "Vegetariana", "Vegana", "Sin TACC", "Sin cerdo", "Otra"];
+  "Común",
+  "Vegetariana",
+  "Vegana",
+  "Sin TACC",
+  "Sin cerdo",
+  "Otra",
+];
 
 // ─── Tareas ──────────────────────────────────────────────────────
 export const taskStatusSchema = z.enum(["TODO", "IN_PROGRESS", "DONE"]);
@@ -170,6 +176,8 @@ export const expenseSchema = z.object({
   description: z.string().trim().min(1).max(200),
   vendor: optText(120),
   amount: money.refine((v) => v > 0, "El monto debe ser mayor a 0"),
+  /** Parte que se divide entre todos; vacío = todo el monto. */
+  sharedAmount: money.optional().nullable(),
   method: optText(40),
   paidById: id.optional().nullable(),
 });
